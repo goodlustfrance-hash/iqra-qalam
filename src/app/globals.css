@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-arabic: 'Amiri', 'Scheherazade New', serif;
+  --font-display: Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: 'rlig' 1, 'calt' 1;
+  position: relative;
+}
+
+/* Mosaïque en fond, teintée vert-parchemin en light, vert sombre en dark */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url('/mosaic-bg.png');
+  background-size: 500px 500px;
+  background-repeat: repeat;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: multiply;
+}
+
+.dark body::before {
+  opacity: 0.12;
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+
+/* Le contenu passe au-dessus du fond */
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+.font-arabic {
+  direction: rtl;
+  line-height: 1.9;
+}
+
+.dark ::-webkit-scrollbar { width: 10px; height: 10px; }
+.dark ::-webkit-scrollbar-track { background: #0c2119; }
+.dark ::-webkit-scrollbar-thumb { background: #287251; border-radius: 4px; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #388f65; }
+
+/* Logo shimmer + glow */
+.logo-shimmer {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.logo-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -150%;
+  width: 80%;
+  height: 200%;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 220, 100, 0.4) 40%,
+    rgba(255, 245, 190, 0.85) 50%,
+    rgba(255, 220, 100, 0.4) 60%,
+    transparent 80%
+  );
+  transform: rotate(-15deg);
+  animation: logo-shine 4s ease-in-out infinite;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+@keyframes logo-shine {
+  0%, 100% { left: -150%; }
+  50% { left: 200%; }
+}
+
+.logo-glow {
+  animation: logo-pulse 3s ease-in-out infinite;
+}
+
+@keyframes logo-pulse {
+  0%, 100% { filter: drop-shadow(0 0 12px rgba(234, 181, 44, 0.35)); }
+  50% { filter: drop-shadow(0 0 28px rgba(234, 181, 44, 0.65)); }
+}

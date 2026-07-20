@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p public && echo \"Dossier public créé\" && ls -la public/)"
+    ]
+  }
+}
