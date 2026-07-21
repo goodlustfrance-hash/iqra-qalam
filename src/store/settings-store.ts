@@ -11,11 +11,14 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      tajwidEnabled: false,
-      wbwEnabled: false,
+      tajwidEnabled: true,
+      wbwEnabled: true,
       toggleTajwid: () => set((s) => ({ tajwidEnabled: !s.tajwidEnabled })),
       toggleWbw: () => set((s) => ({ wbwEnabled: !s.wbwEnabled })),
     }),
-    { name: 'iqra-settings' }
+    {
+      name: 'iqra-settings',
+      version: 2,
+    }
   )
 )
