@@ -1,14 +1,16 @@
 'use client'
 import { useT } from '@/lib/i18n/context'
 import { ShareButton } from './ShareButton'
+import { InstallButton } from './InstallButton'
 
 export function Footer() {
   const { t } = useT()
   return (
     <footer className="mt-16 border-t border-parchment-200 bg-parchment-50/40 py-10 dark:border-primary-800 dark:bg-primary-950/40">
       <div className="mx-auto max-w-2xl px-6 text-center">
-        {/* Bouton de partage */}
-        <div className="mb-10 flex justify-center">
+        {/* Boutons install + share */}
+        <div className="mb-10 flex flex-col items-center gap-3">
+          <InstallButton />
           <ShareButton />
         </div>
 
