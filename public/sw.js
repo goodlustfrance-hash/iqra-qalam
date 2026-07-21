@@ -1,4 +1,4 @@
-const CACHE = 'iqra-qalam-v1'
+const CACHE = 'iqra-qalam-v2'
 const ASSETS = [
   '/',
   '/logo.png',
