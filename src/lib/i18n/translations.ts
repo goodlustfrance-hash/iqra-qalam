@@ -63,6 +63,9 @@ export const translations = {
     loginTitle: '🔒 Connecte-toi pour sauvegarder ta progression',
     loginDesc: 'Un compte gratuit te permet de : ⭐ sauvegarder tes versets favoris, 🧠 suivre ta mémorisation, ↻ reprendre la lecture où tu t\'étais arrêté, 📊 voir tes statistiques, ⚙ choisir ton récitateur et ta traduction préférés.',
     },
+    footer: {
+    dedication: 'En hommage à ma mère, mon père, mon petit frère et tous nos défunts. Qu\'Allah leur fasse miséricorde et leur accorde le Firdaws.',
+    },
   },
   en: {
     nav: { apprendre: 'Learn', lecture: 'Reading', qalam: 'Qalam', tajwid: 'Tajwid', search: 'Search', login: 'Sign in', register: 'Sign up', logout: 'Sign out' },
@@ -117,6 +120,9 @@ export const translations = {
     tajwidDesc: 'Automatically colors recitation rules (Ghunnah in green, Qalqalah in amber, Madd in pink). Visit the /tajwid page to understand each rule.',
     loginTitle: '🔒 Sign in to save your progress',
     loginDesc: 'A free account lets you: ⭐ save your favorite verses, 🧠 track your memorization, ↻ resume reading where you left off, 📊 see your stats, ⚙ choose your preferred reciter and translation.',
+    },
+    footer: {
+    dedication: 'In memory of my mother, my father, my little brother and all our deceased. May Allah have mercy on them and grant them Firdaws.',
     },
   },
   es: {
@@ -173,6 +179,9 @@ export const translations = {
     loginTitle: '🔒 Inicia sesión para guardar tu progreso',
     loginDesc: 'Una cuenta gratuita te permite: ⭐ guardar tus versículos favoritos, 🧠 seguir tu memorización, ↻ retomar la lectura, 📊 ver tus estadísticas, ⚙ elegir tu recitador y traducción preferidos.',
     },
+    footer: {
+    dedication: 'En homenaje a mi madre, mi padre, mi hermanito y todos nuestros difuntos. Que Allah les tenga misericordia y les conceda el Firdaws.',
+    },
   },
   id: {
     nav: { apprendre: 'Belajar', lecture: 'Bacaan', qalam: 'Qalam', tajwid: 'Tajwid', search: 'Cari', login: 'Masuk', register: 'Daftar', logout: 'Keluar' },
@@ -228,6 +237,9 @@ export const translations = {
     loginTitle: '🔒 Masuk untuk menyimpan kemajuanmu',
     loginDesc: 'Akun gratis memungkinkanmu: ⭐ menyimpan ayat favorit, 🧠 melacak hafalan, ↻ melanjutkan bacaan, 📊 melihat statistik, ⚙ memilih qari dan terjemahan favoritmu.',
     },
+    footer: {
+    dedication: 'Sebagai penghormatan kepada ibuku, ayahku, adik lelakiku dan semua yang telah tiada. Semoga Allah merahmati mereka dan menganugerahkan Firdaus.',
+    },
   },
   zh: {
     nav: { apprendre: '学习', lecture: '阅读', qalam: 'Qalam', tajwid: 'Tajwid', search: '搜索', login: '登录', register: '注册', logout: '退出' },
@@ -282,6 +294,9 @@ export const translations = {
     tajwidDesc: '自动为诵读规则着色 (Ghunnah 绿色, Qalqalah 琥珀色, Madd 粉色)。访问 /tajwid 页面了解每条规则。',
     loginTitle: '🔒 登录以保存进度',
     loginDesc: '免费账户让你可以: ⭐ 保存收藏经文、🧠 跟踪背诵、↻ 从上次停止的地方继续、📊 查看统计、⚙ 选择你偏好的朗诵者和翻译。',
+    },
+    footer: {
+    dedication: '谨以此纪念我的母亲、父亲、弟弟以及所有已故的亲人。愿真主慈悯他们,赐予他们至高天堂 (Firdaws)。',
     },
   },
 } as const
