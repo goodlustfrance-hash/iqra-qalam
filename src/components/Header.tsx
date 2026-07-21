@@ -23,7 +23,6 @@ export function Header() {
     { href: '/coran', label: t('nav.lecture') },
     { href: '/qalam', label: t('nav.qalam') },
     { href: '/tajwid', label: t('nav.tajwid') },
-    { href: '/search', label: t('nav.search') },
   ]
 
   const userLinks = session
@@ -43,9 +42,9 @@ export function Header() {
           <img src="/logo.png" alt="Iqra & Qalam" className="h-10 w-auto sm:h-12" />
         </Link>
 
-        {/* Desktop nav */}
+        {/* Desktop nav — visible ≥ 1024px */}
         <nav className="hidden items-center gap-5 text-sm font-medium text-primary-700 dark:text-parchment-200 lg:flex">
-          {navLinks.slice(0, 4).map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.href} href={l.href} className="hover:text-primary-900 dark:hover:text-white">
               {l.label}
             </Link>
@@ -61,7 +60,7 @@ export function Header() {
           <UserMenu />
         </nav>
 
-        {/* Mobile controls */}
+        {/* Mobile controls — visible < 1024px */}
         <div className="flex items-center gap-1 lg:hidden">
           <LanguageSelector />
           <ThemeToggle />
@@ -102,6 +101,13 @@ export function Header() {
                   {l.label}
                 </Link>
               ))}
+              <Link
+                href="/search"
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-4 py-3 text-base font-medium text-primary-800 transition hover:bg-parchment-200 dark:text-parchment-100 dark:hover:bg-primary-800"
+              >
+                {t('nav.search')}
+              </Link>
             </div>
 
             {session ? (
