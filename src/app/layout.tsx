@@ -4,7 +4,6 @@ import { cookies } from 'next/headers'
 import { AuthProvider } from '@/components/AuthProvider'
 import { I18nProvider } from '@/lib/i18n/context'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
-import { OfflineIndicator } from '@/components/OfflineIndicator'
 import type { Lang } from '@/lib/i18n/translations'
 import './globals.css'
 
@@ -55,7 +54,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthProvider>{children}</AuthProvider>
         </I18nProvider>
         <ServiceWorkerRegister />
-        <OfflineIndicator />
       </body>
     </html>
   )
