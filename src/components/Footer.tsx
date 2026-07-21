@@ -1,11 +1,17 @@
 'use client'
 import { useT } from '@/lib/i18n/context'
+import { ShareButton } from './ShareButton'
 
 export function Footer() {
   const { t } = useT()
   return (
     <footer className="mt-16 border-t border-parchment-200 bg-parchment-50/40 py-10 dark:border-primary-800 dark:bg-primary-950/40">
       <div className="mx-auto max-w-2xl px-6 text-center">
+        {/* Bouton de partage */}
+        <div className="mb-10 flex justify-center">
+          <ShareButton />
+        </div>
+
         {/* Ornement doré */}
         <div className="mb-5 flex items-center justify-center gap-3">
           <span className="h-px w-10 bg-gradient-to-r from-transparent to-gold-500/60" />
@@ -30,7 +36,6 @@ export function Footer() {
           رَحِمَهُمُ اللَّه
         </p>
 
-        {/* Ornement doré */}
         <div className="mt-5 flex items-center justify-center gap-3">
           <span className="h-px w-16 bg-gradient-to-r from-transparent via-gold-500/40 to-transparent" />
         </div>

@@ -66,6 +66,13 @@ export const translations = {
     footer: {
     dedication: 'En hommage à ma mère, mon père, mon petit frère et tous nos défunts. Qu\'Allah leur fasse miséricorde et leur accorde le Firdaws.',
     },
+        share: {
+      title: 'Partager Iqra & Qalam',
+      subtitle: 'Fais découvrir cette application à tes proches',
+      button: 'Partager',
+      copied: '✓ Lien copié !',
+      shareText: 'Découvre Iqra & Qalam — une plateforme pour lire, mémoriser et écrire le Coran.',
+    },
   },
   en: {
     nav: { apprendre: 'Learn', lecture: 'Reading', qalam: 'Qalam', tajwid: 'Tajwid', search: 'Search', login: 'Sign in', register: 'Sign up', logout: 'Sign out' },
@@ -123,6 +130,13 @@ export const translations = {
     },
     footer: {
     dedication: 'In memory of my mother, my father, my little brother and all our deceased. May Allah have mercy on them and grant them Firdaws.',
+    },
+        share: {
+      title: 'Share Iqra & Qalam',
+      subtitle: 'Let your loved ones discover this app',
+      button: 'Share',
+      copied: '✓ Link copied!',
+      shareText: 'Discover Iqra & Qalam — a platform to read, memorize and write the Quran.',
     },
   },
   es: {
@@ -182,6 +196,13 @@ export const translations = {
     footer: {
     dedication: 'En homenaje a mi madre, mi padre, mi hermanito y todos nuestros difuntos. Que Allah les tenga misericordia y les conceda el Firdaws.',
     },
+        share: {
+      title: 'Compartir Iqra & Qalam',
+      subtitle: 'Deja que tus seres queridos descubran esta app',
+      button: 'Compartir',
+      copied: '✓ ¡Enlace copiado!',
+      shareText: 'Descubre Iqra & Qalam — una plataforma para leer, memorizar y escribir el Corán.',
+    },
   },
   id: {
     nav: { apprendre: 'Belajar', lecture: 'Bacaan', qalam: 'Qalam', tajwid: 'Tajwid', search: 'Cari', login: 'Masuk', register: 'Daftar', logout: 'Keluar' },
@@ -240,6 +261,13 @@ export const translations = {
     footer: {
     dedication: 'Sebagai penghormatan kepada ibuku, ayahku, adik lelakiku dan semua yang telah tiada. Semoga Allah merahmati mereka dan menganugerahkan Firdaus.',
     },
+        share: {
+      title: 'Bagikan Iqra & Qalam',
+      subtitle: 'Biarkan orang terkasihmu menemukan aplikasi ini',
+      button: 'Bagikan',
+      copied: '✓ Tautan disalin!',
+      shareText: 'Temukan Iqra & Qalam — platform untuk membaca, menghafal, dan menulis Al-Quran.',
+    },
   },
   zh: {
     nav: { apprendre: '学习', lecture: '阅读', qalam: 'Qalam', tajwid: 'Tajwid', search: '搜索', login: '登录', register: '注册', logout: '退出' },
@@ -297,6 +325,13 @@ export const translations = {
     },
     footer: {
     dedication: '谨以此纪念我的母亲、父亲、弟弟以及所有已故的亲人。愿真主慈悯他们,赐予他们至高天堂 (Firdaws)。',
+    },
+        share: {
+      title: '分享 Iqra & Qalam',
+      subtitle: '让你的亲友发现这个应用',
+      button: '分享',
+      copied: '✓ 链接已复制!',
+      shareText: '发现 Iqra & Qalam — 阅读、背诵和书写《古兰经》的平台。',
     },
   },
 } as const
