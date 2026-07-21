@@ -43,7 +43,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        arabic: ['var(--font-arabic)', 'Amiri', 'Scheherazade New', 'serif'],
+        arabic: ['var(--font-arabic)', 'var(--font-arabic-fallback)', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'serif'],
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'Georgia', 'serif'],
       },

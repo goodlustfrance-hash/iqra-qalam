@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Amiri } from 'next/font/google'
+import { Inter, Amiri, Noto_Naskh_Arabic } from 'next/font/google'
 import { cookies } from 'next/headers'
 import { AuthProvider } from '@/components/AuthProvider'
 import { I18nProvider } from '@/lib/i18n/context'
@@ -9,7 +9,20 @@ import type { Lang } from '@/lib/i18n/translations'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
-const amiri = Amiri({ subsets: ['arabic'], weight: ['400', '700'], variable: '--font-arabic', display: 'swap' })
+
+const amiri = Amiri({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-arabic',
+  display: 'swap',
+})
+
+const notoArabic = Noto_Naskh_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-arabic-fallback',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'Iqra & Qalam',
@@ -44,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang={initialLang}
-      className={`${inter.variable} ${amiri.variable} ${isDark ? 'dark' : ''}`}
+      className={`${inter.variable} ${amiri.variable} ${notoArabic.variable} ${isDark ? 'dark' : ''}`}
       suppressHydrationWarning
     >
       <body
@@ -52,7 +65,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
       >
         <I18nProvider initialLang={initialLang}>
-          <AuthProvider>{children}<Footer /></AuthProvider>
+          <AuthProvider>
+            {children}
+            <Footer />
+          </AuthProvider>
         </I18nProvider>
         <ServiceWorkerRegister />
       </body>

@@ -27,28 +27,43 @@ export function ArabicText({
   const currentAyahIndex = useAudioStore((s) => s.currentIndex)
   const isPlaying = useAudioStore((s) => s.isPlaying)
   const currentWordIndex = useAudioStore((s) => s.currentWordIndex)
+  const stopAudioStore = useAudioStore((s) => s.stop)
 
   const isThisAyahPlaying = currentAyahIndex === ayahIndex && isPlaying
   const words = arabic.split(/\s+/).filter(Boolean)
 
   const pad3 = (n: number) => String(n).padStart(3, '0')
 
+  const stopAllAudio = () => {
+    // Stop verse recitation from PlayerBar
+    stopAudioStore()
+    // Stop all other <audio> elements on the page (other word audios)
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('audio').forEach((a) => {
+        if (a !== audioRef.current) {
+          a.pause()
+          a.currentTime = 0
+        }
+      })
+    }
+  }
+
   const playWord = (wordIndex: number) => {
     const audio = audioRef.current
     if (!audio) return
+
+    stopAllAudio()
+
+    // Reset this audio too
+    audio.pause()
+    audio.currentTime = 0
+
     const url = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(wordIndex + 1)}.mp3`
     audio.src = url
     setPlayingIndex(wordIndex)
     audio.play().catch((err) => {
       console.warn('Word audio failed:', url, err)
       setPlayingIndex(null)
-      // Fallback: use browser TTS
-      if ('speechSynthesis' in window) {
-        const utter = new SpeechSynthesisUtterance(words[wordIndex])
-        utter.lang = 'ar-SA'
-        utter.rate = 0.85
-        window.speechSynthesis.speak(utter)
-      }
     })
   }
 
@@ -59,11 +74,7 @@ export function ArabicText({
     const segments = annotateTajwid(word)
     return segments.map((seg, j) => {
       if (!seg.rule) {
-        return (
-          <span key={j} className="text-primary-900 dark:text-parchment-50">
-            {seg.text}
-          </span>
-        )
+        return <span key={j} className="text-primary-900 dark:text-parchment-50">{seg.text}</span>
       }
       const c = TAJWID_COLORS[seg.rule]
       return (
@@ -76,7 +87,17 @@ export function ArabicText({
 
   return (
     <div dir="rtl" className={cn('font-arabic text-3xl leading-loose', className)}>
-      <audio ref={audioRef} onEnded={() => setPlayingIndex(null)} preload="none" />
+      <audio
+        ref={audioRef}
+        onEnded={() => setPlayingIndex(null)}
+        onPause={() => {
+          // Clear playing state when paused externally
+          if (audioRef.current?.ended || audioRef.current?.paused) {
+            setPlayingIndex(null)
+          }
+        }}
+        preload="none"
+      />
       {words.map((word, i) => {
         const isKaraokeCurrent = isThisAyahPlaying && currentWordIndex === i
         const wordPlayed = playingIndex === i
