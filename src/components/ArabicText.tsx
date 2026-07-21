@@ -23,6 +23,7 @@ export function ArabicText({
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playingIndex, setPlayingIndex] = useState<number | null>(null)
+  const fallbackTriedRef = useRef(false)
 
   const currentAyahIndex = useAudioStore((s) => s.currentIndex)
   const isPlaying = useAudioStore((s) => s.isPlaying)
@@ -35,9 +36,7 @@ export function ArabicText({
   const pad3 = (n: number) => String(n).padStart(3, '0')
 
   const stopAllAudio = () => {
-    // Stop verse recitation from PlayerBar
     stopAudioStore()
-    // Stop all other <audio> elements on the page (other word audios)
     if (typeof document !== 'undefined') {
       document.querySelectorAll('audio').forEach((a) => {
         if (a !== audioRef.current) {
@@ -53,18 +52,39 @@ export function ArabicText({
     if (!audio) return
 
     stopAllAudio()
-
-    // Reset this audio too
     audio.pause()
     audio.currentTime = 0
+    fallbackTriedRef.current = false
 
-    const url = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(wordIndex + 1)}.mp3`
-    audio.src = url
+    const wordText = words[wordIndex]
+    const qurancdnUrl = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(wordIndex + 1)}.mp3`
+    const ttsUrl = `/api/tts?text=${encodeURIComponent(wordText)}&lang=ar`
+
     setPlayingIndex(wordIndex)
-    audio.play().catch((err) => {
-      console.warn('Word audio failed:', url, err)
-      setPlayingIndex(null)
-    })
+
+    const tryUrl = (url: string) => {
+      audio.src = url
+      audio.play().catch(() => {
+        if (!fallbackTriedRef.current) {
+          fallbackTriedRef.current = true
+          tryUrl(ttsUrl)
+        } else {
+          setPlayingIndex(null)
+        }
+      })
+    }
+
+    // Error handler triggers TTS fallback if qurancdn URL fails to load
+    audio.onerror = () => {
+      if (!fallbackTriedRef.current) {
+        fallbackTriedRef.current = true
+        tryUrl(ttsUrl)
+      } else {
+        setPlayingIndex(null)
+      }
+    }
+
+    tryUrl(qurancdnUrl)
   }
 
   const renderTokens = (word: string) => {
@@ -90,12 +110,6 @@ export function ArabicText({
       <audio
         ref={audioRef}
         onEnded={() => setPlayingIndex(null)}
-        onPause={() => {
-          // Clear playing state when paused externally
-          if (audioRef.current?.ended || audioRef.current?.paused) {
-            setPlayingIndex(null)
-          }
-        }}
         preload="none"
       />
       {words.map((word, i) => {
