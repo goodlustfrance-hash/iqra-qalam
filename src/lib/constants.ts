@@ -30,7 +30,7 @@ export const RECITERS: readonly Reciter[] = [
   { id: 'ar.minshawi', label: 'Mohamed Al-Minshawi', country: 'Égypte', cdn: 'islamic-network' },
   { id: 'ar.hudhaify', label: 'Ali Al-Hudhaify', country: 'Arabie Saoudite', cdn: 'islamic-network' },
   { id: 'ar.mahermuaiqly', label: 'Maher Al-Muaiqly', country: 'Arabie Saoudite', cdn: 'islamic-network' },
-  { id: 'ar.abdulbasitmurattal', label: 'Abdul Basit (Murattal)', country: 'Égypte', cdn: 'islamic-network' },
+  { id: 'ar.abdulbasit', label: 'Cheikh Abdul Basit Abdus Samad', country: 'Égypte', cdn: 'everyayah', everyayahPath: 'Abdul_Basit_Murattal_192kbps' },
 ] as const
 
 export const DEFAULT_TRANSLATION = 'fr.hamidullah'

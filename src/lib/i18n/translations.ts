@@ -61,7 +61,7 @@ export const translations = {
     tajwidTitle: '🎨 Tajwid',
     tajwidDesc: 'Colorise automatiquement les règles de récitation (Ghunnah en vert, Qalqalah en ambre, Madd en rose). Va sur la page /tajwid pour comprendre chaque règle.',
     loginTitle: '🔒 Connecte-toi pour sauvegarder ta progression',
-    loginDesc: 'Un compte gratuit te permet de : ⭐ sauvegarder tes versets favoris, 🧠 suivre ta mémorisation, ↻ reprendre la lecture où tu t\'étais arrêté, 📊 voir tes statistiques.',
+    loginDesc: 'Un compte gratuit te permet de : ⭐ sauvegarder tes versets favoris, 🧠 suivre ta mémorisation, ↻ reprendre la lecture où tu t\'étais arrêté, 📊 voir tes statistiques, ⚙ choisir ton récitateur et ta traduction préférés.',
     },
   },
   en: {
@@ -116,7 +116,7 @@ export const translations = {
     tajwidTitle: '🎨 Tajwid',
     tajwidDesc: 'Automatically colors recitation rules (Ghunnah in green, Qalqalah in amber, Madd in pink). Visit the /tajwid page to understand each rule.',
     loginTitle: '🔒 Sign in to save your progress',
-    loginDesc: 'A free account lets you: ⭐ save your favorite verses, 🧠 track your memorization, ↻ resume reading where you left off, 📊 see your stats.',
+    loginDesc: 'A free account lets you: ⭐ save your favorite verses, 🧠 track your memorization, ↻ resume reading where you left off, 📊 see your stats, ⚙ choose your preferred reciter and translation.',
     },
   },
   es: {
@@ -171,7 +171,7 @@ export const translations = {
     tajwidTitle: '🎨 Tajwid',
     tajwidDesc: 'Colorea automáticamente las reglas de recitación (Ghunnah en verde, Qalqalah en ámbar, Madd en rosa). Visita /tajwid para entender cada regla.',
     loginTitle: '🔒 Inicia sesión para guardar tu progreso',
-    loginDesc: 'Una cuenta gratuita te permite: ⭐ guardar tus versículos favoritos, 🧠 seguir tu memorización, ↻ retomar la lectura, 📊 ver tus estadísticas.',
+    loginDesc: 'Una cuenta gratuita te permite: ⭐ guardar tus versículos favoritos, 🧠 seguir tu memorización, ↻ retomar la lectura, 📊 ver tus estadísticas, ⚙ elegir tu recitador y traducción preferidos.',
     },
   },
   id: {
@@ -226,7 +226,7 @@ export const translations = {
     tajwidTitle: '🎨 Tajwid',
     tajwidDesc: 'Otomatis mewarnai aturan bacaan (Ghunnah hijau, Qalqalah kuning, Madd merah muda). Kunjungi halaman /tajwid untuk memahami setiap aturan.',
     loginTitle: '🔒 Masuk untuk menyimpan kemajuanmu',
-    loginDesc: 'Akun gratis memungkinkanmu: ⭐ menyimpan ayat favorit, 🧠 melacak hafalan, ↻ melanjutkan bacaan, 📊 melihat statistik.',
+    loginDesc: 'Akun gratis memungkinkanmu: ⭐ menyimpan ayat favorit, 🧠 melacak hafalan, ↻ melanjutkan bacaan, 📊 melihat statistik, ⚙ memilih qari dan terjemahan favoritmu.',
     },
   },
   zh: {
@@ -281,7 +281,7 @@ export const translations = {
     tajwidTitle: '🎨 Tajwid',
     tajwidDesc: '自动为诵读规则着色 (Ghunnah 绿色, Qalqalah 琥珀色, Madd 粉色)。访问 /tajwid 页面了解每条规则。',
     loginTitle: '🔒 登录以保存进度',
-    loginDesc: '免费账户让你可以: ⭐ 保存收藏经文、🧠 跟踪背诵、↻ 从上次停止的地方继续、📊 查看统计。',
+    loginDesc: '免费账户让你可以: ⭐ 保存收藏经文、🧠 跟踪背诵、↻ 从上次停止的地方继续、📊 查看统计、⚙ 选择你偏好的朗诵者和翻译。',
     },
   },
 } as const
