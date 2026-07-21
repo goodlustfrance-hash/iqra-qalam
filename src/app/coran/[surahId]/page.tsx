@@ -7,7 +7,7 @@ import { Header } from '@/components/Header'
 import { SurahReader } from '@/components/SurahReader'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_TRANSLATION, DEFAULT_RECITER } from '@/lib/constants'
+import { DEFAULT_RECITER, getTranslationForLang } from '@/lib/constants'
 import { translations, type Lang } from '@/lib/i18n/translations'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +21,8 @@ export default async function SurahPage({ params }: { params: { surahId: string 
   const lang: Lang = validLangs.includes(langCookie as Lang) ? (langCookie as Lang) : 'fr'
   const t = translations[lang]
 
-  let translation = DEFAULT_TRANSLATION
+  // Traduction basée sur la langue UI
+  let translation = getTranslationForLang(lang)
   let reciter = DEFAULT_RECITER
 
   const session = await getServerSession(authOptions)
@@ -30,7 +31,12 @@ export default async function SurahPage({ params }: { params: { surahId: string 
       where: { id: session.user.id },
       select: { preferredTranslation: true, preferredReciter: true },
     })
-    if (user?.preferredTranslation) translation = user.preferredTranslation
+    // Si l'utilisateur a explicitement changé sa traduction (autre que le défaut fr par défaut du schéma), on l'utilise
+    if (user?.preferredTranslation && user.preferredTranslation !== 'fr.hamidullah') {
+      translation = user.preferredTranslation
+    } else {
+      translation = getTranslationForLang(lang)
+    }
     if (user?.preferredReciter) reciter = user.preferredReciter
   }
 

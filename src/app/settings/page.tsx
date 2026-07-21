@@ -4,13 +4,14 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Header } from '@/components/Header'
 import { useT } from '@/lib/i18n/context'
-import { TRANSLATIONS, RECITERS, DEFAULT_TRANSLATION, DEFAULT_RECITER } from '@/lib/constants'
+import { TRANSLATIONS, RECITERS, DEFAULT_RECITER, getTranslationForLang } from '@/lib/constants'
+import { type Lang } from '@/lib/i18n/translations'
 
 export default function SettingsPage() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const { data: session, status } = useSession()
   const router = useRouter()
-  const [translation, setTranslation] = useState<string>(DEFAULT_TRANSLATION)
+  const [translation, setTranslation] = useState<string>(getTranslationForLang(lang))
   const [reciter, setReciter] = useState<string>(DEFAULT_RECITER)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -32,6 +33,9 @@ export default function SettingsPage() {
     setTimeout(() => setSaved(false), 2500)
   }
 
+  // Filtre les traductions pertinentes : celles de la langue UI + toutes en anglais (les plus courantes)
+  const relevantTranslations = TRANSLATIONS.filter((tr) => tr.lang === lang || tr.lang === 'en')
+
   if (loading || status === 'loading') {
     return <><Header /><main className="mx-auto max-w-2xl px-6 py-10"><p className="text-primary-600 dark:text-parchment-200">{t('common.loading')}</p></main></>
   }
@@ -49,8 +53,11 @@ export default function SettingsPage() {
           <section>
             <label className="mb-2 block text-sm font-semibold text-primary-800 dark:text-parchment-100">{t('settings.translation')}</label>
             <select value={translation} onChange={(e) => setTranslation(e.target.value)} className={selectClass}>
-              {TRANSLATIONS.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
+              {relevantTranslations.map((tr) => <option key={tr.id} value={tr.id}>{tr.label}</option>)}
             </select>
+            <p className="mt-2 text-xs text-primary-500 dark:text-parchment-300">
+              {t('common.note')} : par défaut, la traduction suit ta langue d'interface.
+            </p>
           </section>
 
           <section>
