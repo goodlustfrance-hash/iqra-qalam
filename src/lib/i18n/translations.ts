@@ -83,7 +83,7 @@ export const translations = {
       close: 'Fermer',
     },
         prayer: {
-      title: 'Prière',
+      title: 'Horaires prière & Qibla',
       subtitle: 'Horaires du jour et direction de la Qibla',
       times: 'Horaires de prière',
       nextPrayer: 'Prochaine prière',
@@ -178,7 +178,7 @@ export const translations = {
       close: 'Close',
     },
         prayer: {
-      title: 'Prayer',
+      title: 'Prayer times & Qibla',
       subtitle: "Today's times and Qibla direction",
       times: 'Prayer times',
       nextPrayer: 'Next prayer',
@@ -273,7 +273,7 @@ export const translations = {
       close: 'Cerrar',
     },
         prayer: {
-      title: 'Oración',
+      title: 'Horarios & Qibla',
       subtitle: 'Horarios de hoy y dirección de la Qibla',
       times: 'Horarios de oración',
       nextPrayer: 'Próxima oración',
@@ -368,7 +368,7 @@ export const translations = {
       close: 'Tutup',
     },
         prayer: {
-      title: 'Salat',
+      title: 'Waktu shalat & Kiblat',
       subtitle: 'Waktu shalat hari ini dan arah Kiblat',
       times: 'Waktu shalat',
       nextPrayer: 'Shalat selanjutnya',
@@ -463,7 +463,7 @@ export const translations = {
       close: '关闭',
     },
         prayer: {
-      title: '礼拜',
+      title: '礼拜时间与朝向',
       subtitle: '今日礼拜时间和朝向',
       times: '礼拜时间',
       nextPrayer: '下次礼拜',
