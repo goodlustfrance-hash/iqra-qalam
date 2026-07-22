@@ -20,6 +20,25 @@ async function fetchApi<T>(endpoint: string): Promise<T> {
   return json.data
 }
 
+/**
+ * Strip the bismillah prefix from verse 1 for surahs 2-8 and 10-114.
+ * The alquran.cloud API prefixes it in the quran-uthmani edition.
+ * Surah 1 (Al-Fatiha) has bismillah AS verse 1 — keep it.
+ * Surah 9 (At-Tawbah) has no bismillah — nothing to strip.
+ */
+function stripBismillah(text: string, surahNumber: number, ayahInSurah: number): string {
+  if (ayahInSurah !== 1 || surahNumber === 1 || surahNumber === 9) return text
+  const trimmed = text.trimStart()
+  if (!trimmed.startsWith('بِسْمِ')) return text
+  for (const marker of ['ٱلرَّحِيمِ', 'الرَّحِيمِ']) {
+    const idx = trimmed.indexOf(marker)
+    if (idx !== -1 && idx < 60) {
+      return trimmed.substring(idx + marker.length).trim()
+    }
+  }
+  return text
+}
+
 export async function getAllSurahs(): Promise<Surah[]> {
   return fetchApi<Surah[]>('/surah')
 }
@@ -48,7 +67,7 @@ export async function getSurahWithTranslation(
 
   const ayahs: AyahWithTranslation[] = arabic.ayahs.map((a, i) => ({
     numberInSurah: a.numberInSurah,
-    arabic: a.text,
+    arabic: stripBismillah(a.text, surahNumber, a.numberInSurah),
     translation: trans.ayahs[i]?.text || '',
     phonetic: phonetic?.ayahs[i]?.text || '',
     audioUrl: buildAudioUrl(reciter, a.number, surahNumber, a.numberInSurah),
@@ -102,7 +121,7 @@ export async function getAyah(
   ])
 
   return {
-    arabic: arabicData.text,
+    arabic: stripBismillah(arabicData.text, arabicData.surah.number, arabicData.numberInSurah),
     translation: transData.text,
     phonetic: phonData?.text || '',
     audioUrl: buildAudioUrl(
