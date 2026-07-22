@@ -1,0 +1,199 @@
+export interface Dhikr {
+  arabic: string
+  phonetic: string
+  translation: string
+  count?: number
+  source?: string
+}
+
+export interface DhikrCategory {
+  id: string
+  titleKey: string
+  icon: string
+  items: Dhikr[]
+}
+
+export const DHIKR_CATEGORIES: DhikrCategory[] = [
+  {
+    id: 'morning',
+    titleKey: 'dhikr.categoryMorning',
+    icon: '🌅',
+    items: [
+      {
+        arabic: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',
+        phonetic: "A'udhu billahi mina sh-shaytani r-rajim",
+        translation: 'Je cherche refuge en Allah contre Satan le lapidé.',
+      },
+      {
+        arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ',
+        phonetic: 'Allahumma bika asbahna wa bika amsayna wa bika nahya wa bika namutu wa ilayka n-nushur',
+        translation: "Ô Allah, par Toi nous entrons dans le matin, par Toi dans le soir, par Toi nous vivons, par Toi nous mourons, et vers Toi est le retour.",
+        source: 'Tirmidhi',
+      },
+      {
+        arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+        phonetic: "Bismillahi alladhi la yadurru ma'a smihi shay'un fi l-ardi wa la fi s-sama'i wa Huwa s-Sami'u l-'Alim",
+        translation: "Au nom d'Allah avec le nom duquel rien ne peut nuire sur la terre ni au ciel, et Il est l'Audient, l'Omniscient.",
+        source: 'Abu Dawud, Tirmidhi',
+        count: 3,
+      },
+      {
+        arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+        phonetic: 'Subhan Allahi wa bihamdihi',
+        translation: 'Gloire et louange à Allah.',
+        source: 'Boukhari, Muslim',
+        count: 100,
+      },
+      {
+        arabic: 'رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ ﷺ نَبِيًّا',
+        phonetic: "Raditu billahi rabban wa bil-islami dinan wa bi-Muhammadin sallallahu 'alayhi wa sallama nabiyya",
+        translation: "Je suis satisfait d'Allah comme Seigneur, de l'Islam comme religion, et de Muhammad ﷺ comme Prophète.",
+        source: 'Abu Dawud, Tirmidhi',
+        count: 3,
+      },
+      {
+        arabic: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+        phonetic: "Hasbiya Allahu la ilaha illa Huwa 'alayhi tawakkaltu wa Huwa rabbu l-'arshi l-'azim",
+        translation: "Allah me suffit. Il n'y a de divinité que Lui. À Lui je me confie, et Il est le Seigneur du Trône immense.",
+        source: 'Abu Dawud',
+        count: 7,
+      },
+    ],
+  },
+  {
+    id: 'evening',
+    titleKey: 'dhikr.categoryEvening',
+    icon: '🌙',
+    items: [
+      {
+        arabic: 'اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ',
+        phonetic: "Allahumma bika amsayna wa bika asbahna wa bika nahya wa bika namutu wa ilayka l-masir",
+        translation: "Ô Allah, par Toi nous entrons dans le soir, par Toi dans le matin, par Toi nous vivons, par Toi nous mourons, et vers Toi est le devenir.",
+        source: 'Tirmidhi',
+      },
+      {
+        arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ',
+        phonetic: "Amsayna wa amsa l-mulku lillah wa l-hamdu lillah, la ilaha illa Allah wahdahu la sharika lah",
+        translation: "Nous entrons dans le soir et la royauté appartient à Allah, la louange est à Allah. Il n'y a de divinité qu'Allah, Unique, sans associé.",
+        source: 'Muslim',
+      },
+      {
+        arabic: 'اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+        phonetic: "Allahumma ma amsa bi min ni'matin aw bi ahadin min khalqika fa minka wahdaka la sharika lak, fa lakal-hamdu wa lakash-shukr",
+        translation: "Ô Allah, tout bienfait qui m'a atteint ce soir ou qui a atteint une de Tes créatures vient de Toi Seul, sans associé. À Toi la louange et la gratitude.",
+        source: 'Abu Dawud',
+      },
+      {
+        arabic: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+        phonetic: "A'udhu bi-kalimati llahi t-tammati min sharri ma khalaq",
+        translation: "Je cherche refuge dans les paroles parfaites d'Allah contre le mal de ce qu'Il a créé.",
+        source: 'Muslim',
+        count: 3,
+      },
+    ],
+  },
+  {
+    id: 'afterPrayer',
+    titleKey: 'dhikr.categoryAfterPrayer',
+    icon: '🕌',
+    items: [
+      {
+        arabic: 'أَسْتَغْفِرُ اللَّهَ',
+        phonetic: 'Astaghfirullah',
+        translation: "Je demande pardon à Allah.",
+        source: 'Muslim',
+        count: 3,
+      },
+      {
+        arabic: 'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+        phonetic: "Allahumma anta s-salamu wa minka s-salam, tabarakta ya dha l-jalali wa l-ikram",
+        translation: "Ô Allah, Tu es la Paix et la Paix vient de Toi. Sois béni, ô Détenteur de la Majesté et de la Générosité.",
+        source: 'Muslim',
+      },
+      {
+        arabic: 'سُبْحَانَ اللَّهِ',
+        phonetic: 'Subhan Allah',
+        translation: "Gloire à Allah.",
+        count: 33,
+      },
+      {
+        arabic: 'الْحَمْدُ لِلَّهِ',
+        phonetic: 'Al-hamdulillah',
+        translation: "Louange à Allah.",
+        count: 33,
+      },
+      {
+        arabic: 'اللَّهُ أَكْبَرُ',
+        phonetic: 'Allahu Akbar',
+        translation: "Allah est le Plus Grand.",
+        count: 34,
+      },
+      {
+        arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
+        phonetic: "La ilaha illa Allah wahdahu la sharika lah, lahu l-mulku wa lahu l-hamd, wa Huwa 'ala kulli shay'in qadir",
+        translation: "Il n'y a de divinité qu'Allah, Unique, sans associé. À Lui la royauté et la louange, et Il est capable de toute chose.",
+        source: 'Boukhari, Muslim',
+      },
+    ],
+  },
+  {
+    id: 'daily',
+    titleKey: 'dhikr.categoryDaily',
+    icon: '☀️',
+    items: [
+      {
+        arabic: 'بِسْمِ اللَّهِ',
+        phonetic: 'Bismillah',
+        translation: "Au nom d'Allah. — Avant de manger.",
+      },
+      {
+        arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِينَ',
+        phonetic: "Al-hamdulillahi alladhi at'amana wa saqana wa ja'alana muslimin",
+        translation: "Louange à Allah qui nous a nourris, abreuvés, et fait de nous des musulmans. — Après le repas.",
+        source: 'Abu Dawud',
+      },
+      {
+        arabic: 'اللَّهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا',
+        phonetic: 'Allahumma bismika amutu wa ahya',
+        translation: "Ô Allah, en Ton nom je meurs et je vis. — Avant de dormir.",
+        source: 'Boukhari',
+      },
+      {
+        arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
+        phonetic: "Al-hamdulillahi alladhi ahyana ba'da ma amatana wa ilayhi n-nushur",
+        translation: "Louange à Allah qui nous a fait revivre après nous avoir fait mourir, et vers Lui est le retour. — Au réveil.",
+        source: 'Boukhari',
+      },
+      {
+        arabic: 'بِسْمِ اللَّهِ وَلَجْنَا وَبِسْمِ اللَّهِ خَرَجْنَا وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
+        phonetic: "Bismillahi walajna wa bismillahi kharajna wa 'ala Allahi rabbina tawakkalna",
+        translation: "Au nom d'Allah nous entrons, au nom d'Allah nous sortons, et sur Allah notre Seigneur nous nous en remettons. — En entrant à la maison.",
+        source: 'Abu Dawud',
+      },
+      {
+        arabic: 'بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+        phonetic: "Bismillahi tawakkaltu 'ala Allahi wa la hawla wa la quwwata illa billah",
+        translation: "Au nom d'Allah, je m'en remets à Allah. Il n'y a de puissance ni de force qu'en Allah. — En sortant de la maison.",
+        source: 'Abu Dawud, Tirmidhi',
+      },
+      {
+        arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ',
+        phonetic: "Allahumma inni a'udhu bika mina l-khubuthi wa l-khaba'ith",
+        translation: "Ô Allah, je cherche refuge auprès de Toi contre les diables mâles et femelles. — Avant d'entrer aux toilettes.",
+        source: 'Boukhari, Muslim',
+      },
+      {
+        arabic: 'غُفْرَانَكَ',
+        phonetic: 'Ghufranak',
+        translation: "Je Te demande pardon. — En sortant des toilettes.",
+        source: 'Tirmidhi',
+      },
+      {
+        arabic: 'رَبِّ زِدْنِي عِلْمًا',
+        phonetic: 'Rabbi zidni ilma',
+        translation: "Seigneur, augmente-moi en science. — Coran 20:114.",
+        source: 'Coran 20:114',
+      },
+    ],
+  },
+]
