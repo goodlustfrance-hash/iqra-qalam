@@ -12,11 +12,25 @@ interface Timings {
   Isha: string
 }
 
-// Mapping langue UI → méthode de calcul aladhan
-// 12 = UOIF (France), 2 = ISNA (Amérique du Nord), 3 = MWL (Muslim World League),
-// 20 = Kemenag (Indonésie)
+const METHODS = [
+  { id: 3, label: 'Muslim World League (défaut international)' },
+  { id: 5, label: 'Autorité égyptienne (Égypte, Maroc, Afrique du Nord)' },
+  { id: 4, label: 'Umm Al-Qura (La Mecque, Arabie Saoudite)' },
+  { id: 2, label: 'ISNA (Amérique du Nord)' },
+  { id: 12, label: 'UOIF (France)' },
+  { id: 21, label: 'Grande Mosquée de Paris' },
+  { id: 1, label: 'Karachi (Pakistan, Inde)' },
+  { id: 13, label: 'Diyanet (Turquie)' },
+  { id: 18, label: 'Tunisie' },
+  { id: 19, label: 'Algérie' },
+  { id: 20, label: 'Kemenag (Indonésie)' },
+  { id: 9, label: 'Koweït' },
+  { id: 16, label: 'Dubaï' },
+]
+
+// Défauts par langue — plus prudents (MWL universel plutôt que UOIF/France par défaut)
 const LANG_TO_METHOD: Record<string, number> = {
-  fr: 12,
+  fr: 3,
   en: 2,
   es: 3,
   id: 20,
@@ -25,10 +39,20 @@ const LANG_TO_METHOD: Record<string, number> = {
 
 export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
   const { t, lang } = useT()
-  const method = LANG_TO_METHOD[lang] || 3
+  const [method, setMethod] = useState<number>(3)
   const [timings, setTimings] = useState<Timings | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(new Date())
+
+  // Charge la méthode depuis localStorage au mount
+  useEffect(() => {
+    const saved = localStorage.getItem('prayer-method')
+    if (saved) {
+      setMethod(parseInt(saved, 10))
+    } else {
+      setMethod(LANG_TO_METHOD[lang] || 3)
+    }
+  }, [lang])
 
   useEffect(() => {
     setLoading(true)
@@ -47,6 +71,11 @@ export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
     const interval = setInterval(() => setNow(new Date()), 60000)
     return () => clearInterval(interval)
   }, [])
+
+  const handleMethodChange = (m: number) => {
+    setMethod(m)
+    localStorage.setItem('prayer-method', String(m))
+  }
 
   if (loading) return <p className="text-center text-primary-600 dark:text-parchment-200">{t('common.loading')}</p>
   if (!timings) return null
@@ -94,7 +123,7 @@ export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {prayers.map((p) => (
           <div
             key={p.key}
@@ -112,6 +141,25 @@ export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
             <p className="mt-1 font-bold text-primary-900 dark:text-parchment-50">{p.time}</p>
           </div>
         ))}
+      </div>
+
+      {/* Sélecteur de méthode */}
+      <div className="border-t border-gold-300 pt-4 dark:border-gold-700">
+        <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-parchment-100">
+          Méthode de calcul
+        </label>
+        <select
+          value={method}
+          onChange={(e) => handleMethodChange(parseInt(e.target.value, 10))}
+          className="w-full rounded-lg border border-parchment-200 bg-white px-3 py-2 text-sm text-primary-800 focus:border-primary-500 focus:outline-none dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-100"
+        >
+          {METHODS.map((m) => (
+            <option key={m.id} value={m.id}>{m.label}</option>
+          ))}
+        </select>
+        <p className="mt-2 text-xs text-primary-600 dark:text-parchment-200">
+          Choisis la méthode utilisée par ta mosquée locale. Ton choix est sauvegardé.
+        </p>
       </div>
     </section>
   )
