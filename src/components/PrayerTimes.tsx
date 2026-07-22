@@ -12,8 +12,20 @@ interface Timings {
   Isha: string
 }
 
+// Mapping langue UI → méthode de calcul aladhan
+// 12 = UOIF (France), 2 = ISNA (Amérique du Nord), 3 = MWL (Muslim World League),
+// 20 = Kemenag (Indonésie)
+const LANG_TO_METHOD: Record<string, number> = {
+  fr: 12,
+  en: 2,
+  es: 3,
+  id: 20,
+  zh: 3,
+}
+
 export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
-  const { t } = useT()
+  const { t, lang } = useT()
+  const method = LANG_TO_METHOD[lang] || 3
   const [timings, setTimings] = useState<Timings | null>(null)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(new Date())
@@ -22,14 +34,14 @@ export function PrayerTimes({ lat, lon }: { lat: number; lon: number }) {
     setLoading(true)
     const d = new Date()
     const dateStr = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
-    fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=2`)
+    fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=${method}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.code === 200) setTimings(data.data.timings)
       })
       .catch(() => {})
       .finally(() => setLoading(false))
-  }, [lat, lon])
+  }, [lat, lon, method])
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 60000)
