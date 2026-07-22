@@ -103,7 +103,7 @@ export default function ChatPage() {
           )}
         </div>
 
-        <div className="flex gap-2">
+                <div className="flex gap-2">
           <input
             type="text"
             value={input}
@@ -111,14 +111,18 @@ export default function ChatPage() {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
             placeholder={t('chat.placeholder')}
             disabled={loading}
-            className="flex-1 rounded-lg border border-parchment-200 bg-white px-4 py-3 text-primary-900 focus:border-primary-500 focus:outline-none disabled:opacity-50 dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50"
+            className="min-w-0 flex-1 rounded-lg border border-parchment-200 bg-white px-4 py-3 text-primary-900 focus:border-primary-500 focus:outline-none disabled:opacity-50 dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50"
           />
           <button
             onClick={send}
             disabled={loading || !input.trim()}
-            className="rounded-lg bg-primary-700 px-6 py-3 font-medium text-white transition hover:bg-primary-800 disabled:opacity-50 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400"
+            className="flex flex-shrink-0 items-center justify-center rounded-lg bg-primary-700 px-4 py-3 font-medium text-white transition hover:bg-primary-800 disabled:opacity-50 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400 sm:px-6"
+            aria-label={t('chat.send')}
           >
-            {t('chat.send')}
+            <span className="hidden sm:inline">{t('chat.send')}</span>
+            <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
           </button>
         </div>
       </main>

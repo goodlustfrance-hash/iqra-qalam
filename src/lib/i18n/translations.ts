@@ -114,7 +114,7 @@ export const translations = {
       completed: 'Terminé',
     },
         chat: {
-      title: 'Assistant islamique',
+      title: 'AI Muslim',
       subtitle: 'Poses tes questions — réponses basées sur le Coran et la Sunna authentique',
       placeholder: 'Ta question…',
       send: 'Envoyer',
@@ -232,7 +232,7 @@ export const translations = {
       completed: 'Done',
     },
         chat: {
-      title: 'Islamic assistant',
+      title: 'AI Muslim',
       subtitle: 'Ask your questions — answers based on the Quran and authentic Sunnah',
       placeholder: 'Your question…',
       send: 'Send',
@@ -350,7 +350,7 @@ export const translations = {
       completed: 'Completado',
     },
         chat: {
-      title: 'Asistente islámico',
+      title: 'AI Muslim',
       subtitle: 'Haz tus preguntas — respuestas basadas en el Corán y la Sunna auténtica',
       placeholder: 'Tu pregunta…',
       send: 'Enviar',
@@ -468,7 +468,7 @@ export const translations = {
       completed: 'Selesai',
     },
         chat: {
-      title: 'Asisten Islam',
+      title: 'AI Muslim',
       subtitle: 'Ajukan pertanyaan — jawaban berdasarkan Al-Quran dan Sunnah autentik',
       placeholder: 'Pertanyaanmu…',
       send: 'Kirim',
@@ -586,7 +586,7 @@ export const translations = {
       completed: '完成',
     },
         chat: {
-      title: '伊斯兰助手',
+      title: 'AI Muslim',
       subtitle: '提出你的问题 — 答案基于《古兰经》和真实的圣行',
       placeholder: '你的问题…',
       send: '发送',
