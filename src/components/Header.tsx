@@ -21,6 +21,7 @@ export function Header() {
   const navLinks = [
     { href: '/apprendre', label: t('nav.apprendre') },
     { href: '/coran', label: t('nav.lecture') },
+    { href: '/priere', label: t('prayer.title') },
     { href: '/qalam', label: t('nav.qalam') },
     { href: '/tajwid', label: t('nav.tajwid') },
   ]
