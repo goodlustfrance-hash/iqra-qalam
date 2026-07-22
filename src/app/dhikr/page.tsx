@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
+import { DhikrArabicText } from '@/components/DhikrArabicText'
 import { DHIKR_CATEGORIES } from '@/lib/dhikr-douas'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,9 @@ export default function DhikrPage() {
           <p className="mb-2 font-arabic text-4xl text-primary-800 dark:text-gold-300">الأَذْكَار</p>
           <h1 className="mb-2 text-3xl font-bold text-primary-900 dark:text-parchment-50">{t('dhikr.title')}</h1>
           <p className="text-sm text-primary-600 dark:text-parchment-200">{t('dhikr.subtitle')}</p>
+          <p className="mt-2 text-xs italic text-primary-500 dark:text-parchment-300">
+            💡 Clique sur un mot arabe pour l&apos;écouter isolément
+          </p>
         </div>
 
         <div className="mb-6 flex flex-wrap gap-2">
@@ -65,9 +69,9 @@ export default function DhikrPage() {
               <div key={key} className="rounded-xl border border-parchment-200 bg-white/60 p-5 dark:border-primary-800 dark:bg-primary-900/50">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="flex-1">
-                    <p dir="rtl" className="mb-3 font-arabic text-3xl leading-loose text-primary-900 dark:text-parchment-50">
-                      {item.arabic}
-                    </p>
+                    <div className="mb-3">
+                      <DhikrArabicText arabic={item.arabic} />
+                    </div>
                     <p className="text-sm italic text-primary-500 dark:text-gold-300">{item.phonetic}</p>
                   </div>
                   <AudioButton text={item.arabic} size="sm" />
