@@ -25,6 +25,7 @@ export function Header() {
     { href: '/dhikr', label: t('dhikr.title') },
     { href: '/qalam', label: t('nav.qalam') },
     { href: '/tajwid', label: t('nav.tajwid') },
+    { href: '/chat', label: t('chat.title') },
   ]
 
   const userLinks = session
