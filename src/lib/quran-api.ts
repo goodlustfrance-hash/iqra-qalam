@@ -26,17 +26,35 @@ async function fetchApi<T>(endpoint: string): Promise<T> {
  * Surah 1 (Al-Fatiha) has bismillah AS verse 1 — keep it.
  * Surah 9 (At-Tawbah) has no bismillah — nothing to strip.
  */
+
+const DIACRITIC_TEST = /[\u064B-\u065F\u0670\u06D6-\u06ED]/
+
 function stripBismillah(text: string, surahNumber: number, ayahInSurah: number): string {
   if (ayahInSurah !== 1 || surahNumber === 1 || surahNumber === 9) return text
-  const trimmed = text.trimStart()
-  if (!trimmed.startsWith('بِسْمِ')) return text
-  for (const marker of ['ٱلرَّحِيمِ', 'الرَّحِيمِ']) {
-    const idx = trimmed.indexOf(marker)
-    if (idx !== -1 && idx < 60) {
-      return trimmed.substring(idx + marker.length).trim()
-    }
+
+  // Retire tous les diacritiques arabes pour la recherche
+  const noDiacritics = text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+
+  // La basmala commence par "بسم" (bismi) sans les diacritiques
+  if (!noDiacritics.trimStart().startsWith('بسم')) return text
+
+  // Trouve où finit "رحيم" (dernier mot de la basmala) dans le texte nettoyé
+  const rahimIdx = noDiacritics.indexOf('رحيم')
+  if (rahimIdx === -1 || rahimIdx > 30) return text
+
+  const endInStripped = rahimIdx + 4 // longueur de 'رحيم'
+
+  // Remap à la position dans le texte original en comptant les caractères non-diacritiques
+  let origIdx = 0
+  let strippedIdx = 0
+  while (strippedIdx < endInStripped && origIdx < text.length) {
+    if (!DIACRITIC_TEST.test(text[origIdx])) strippedIdx++
+    origIdx++
   }
-  return text
+  // Inclure les diacritiques finaux (kasra sur م)
+  while (origIdx < text.length && DIACRITIC_TEST.test(text[origIdx])) origIdx++
+
+  return text.substring(origIdx).trimStart()
 }
 
 export async function getAllSurahs(): Promise<Surah[]> {
