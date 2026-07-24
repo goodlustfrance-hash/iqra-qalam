@@ -26,6 +26,8 @@ export default function ApprendrePage() {
         { href: '/apprendre/quiz', icon: '🎯', title: t('apprendreLevels.quiz.title'), desc: t('apprendreLevels.quiz.desc'), progress: quizPct, progressLabel: `${t('apprendre.record')} : ${bestQuizScore}/10` },
         { href: '/apprendre/harakat', icon: '✨', title: t('apprendreLevels.harakat.title'), desc: t('apprendreLevels.harakat.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
         { href: '/apprendre/syllabes', icon: '🗣️', title: t('apprendreLevels.syllabes.title'), desc: t('apprendreLevels.syllabes.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
+        { href: '/apprendre/chiffres', icon: '🔢', title: 'Les chiffres', desc: 'Compter de 0 à 1000 avec audio', progress: 0, progressLabel: t('apprendre.toDiscover') },
+        { href: '/apprendre/couleurs', icon: '🎨', title: 'Les couleurs', desc: 'Le vocabulaire des couleurs illustré', progress: 0, progressLabel: t('apprendre.toDiscover') },
       ],
     },
     {
@@ -37,6 +39,8 @@ export default function ApprendrePage() {
         { href: '/apprendre/mots', icon: '📚', title: t('apprendreLevels.mots.title'), desc: t('apprendreLevels.mots.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
         { href: '/apprendre/phrases', icon: '💬', title: t('apprendreLevels.phrases.title'), desc: t('apprendreLevels.phrases.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
         { href: '/apprendre/lettres-solaires', icon: '☀️', title: t('apprendreLevels.solaires.title'), desc: t('apprendreLevels.solaires.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
+        { href: '/apprendre/objets', icon: '🏠', title: 'Objets du quotidien', desc: 'Maison, cuisine, corps, famille, nature…', progress: 0, progressLabel: t('apprendre.toDiscover') },
+        { href: '/apprendre/expressions', icon: '💬', title: 'Expressions & phrases', desc: 'Salutations, politesse, questions, islam', progress: 0, progressLabel: t('apprendre.toDiscover') },
       ],
     },
     {
@@ -44,8 +48,10 @@ export default function ApprendrePage() {
       arabic: 'مُتَقَدِّم',
       color: 'from-primary-600 to-primary-900',
       levels: [
+        { href: '/apprendre/conjugaison', icon: '📝', title: 'Règles de conjugaison', desc: 'Pronoms, passé, présent, impératif', progress: 0, progressLabel: t('apprendre.toDiscover') },
         { href: '/apprendre/vocabulaire', icon: '🕋', title: t('apprendreLevels.vocabulaire.title'), desc: t('apprendreLevels.vocabulaire.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
         { href: '/apprendre/racines', icon: '🌳', title: t('apprendreLevels.racines.title'), desc: t('apprendreLevels.racines.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },
+        { href: '/apprendre/asma-allah', icon: '✨', title: 'Les 99 Noms d\'Allah', desc: 'أَسْمَاء اللَّه الْحُسْنَى — avec signification et audio', progress: 0, progressLabel: '99 noms' },
       ],
     },
   ]
