@@ -53,38 +53,45 @@ body > * {
 .dark ::-webkit-scrollbar-thumb { background: #287251; border-radius: 4px; }
 .dark ::-webkit-scrollbar-thumb:hover { background: #388f65; }
 
-/* Logo shimmer + glow */
+/* Logo shimmer + glow — masqué à la forme exacte du logo */
 .logo-shimmer {
   position: relative;
   display: inline-block;
-  overflow: hidden;
-  border-radius: 12px;
 }
 
 .logo-shimmer::after {
   content: '';
   position: absolute;
-  top: -50%;
-  left: -150%;
-  width: 80%;
-  height: 200%;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   background: linear-gradient(
     115deg,
-    transparent 20%,
-    rgba(255, 220, 100, 0.4) 40%,
-    rgba(255, 245, 190, 0.85) 50%,
-    rgba(255, 220, 100, 0.4) 60%,
-    transparent 80%
+    transparent 30%,
+    rgba(255, 220, 100, 0.5) 45%,
+    rgba(255, 245, 190, 0.9) 50%,
+    rgba(255, 220, 100, 0.5) 55%,
+    transparent 70%
   );
-  transform: rotate(-15deg);
+  background-size: 250% 100%;
+  background-position: -125% 0;
   animation: logo-shine 4s ease-in-out infinite;
   mix-blend-mode: overlay;
   pointer-events: none;
+  -webkit-mask-image: url('/logo.png');
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-image: url('/logo.png');
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
 }
 
 @keyframes logo-shine {
-  0%, 100% { left: -150%; }
-  50% { left: 200%; }
+  0%, 100% { background-position: -125% 0; }
+  50% { background-position: 225% 0; }
 }
 
 .logo-glow {
