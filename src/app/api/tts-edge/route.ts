@@ -4,9 +4,79 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 15
 
-async function streamElementsTTS(text: string, voice: string): Promise<Response | null> {
+// ─── Azure Speech Services ─────────────────────────────────────────────
+// Token cache (10-min TTL, reused across warm invocations)
+let cachedToken: { token: string; expiresAt: number } | null = null
+
+async function getAzureToken(region: string, key: string): Promise<string> {
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
+    return cachedToken.token
+  }
+  const res = await fetch(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, {
+    method: 'POST',
+    headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Length': '0' },
+  })
+  if (!res.ok) throw new Error(`Azure token failed: ${res.status}`)
+  const token = await res.text()
+  cachedToken = { token, expiresAt: Date.now() + 9 * 60 * 1000 }
+  return token
+}
+
+function escapeXml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+async function azureTTS(text: string, voice: string): Promise<Response | null> {
+  const region = process.env.AZURE_SPEECH_REGION
+  const key = process.env.AZURE_SPEECH_KEY
+  if (!region || !key) return null
+
   try {
-    const url = `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(text)}`
+    const token = await getAzureToken(region, key)
+    const ssml =
+      `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-SA'>` +
+      `<voice name='${voice}'>${escapeXml(text)}</voice>` +
+      `</speak>`
+
+    const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+        'User-Agent': 'iqra-qalam',
+      },
+      body: ssml,
+    })
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '')
+      console.error(`[TTS] Azure failed ${res.status}: ${errBody.slice(0, 200)}`)
+      cachedToken = null // invalidate token on failure
+      return null
+    }
+
+    const buffer = await res.arrayBuffer()
+    if (buffer.byteLength === 0) return null
+
+    return new Response(buffer, {
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-TTS-Provider': `azure-neural`,
+        'X-TTS-Voice': voice,
+      },
+    })
+  } catch (err) {
+    console.error('[TTS] Azure error:', (err as Error).message)
+    return null
+  }
+}
+
+// ─── StreamElements (fallback #1) ──────────────────────────────────────
+async function streamElementsTTS(text: string): Promise<Response | null> {
+  try {
+    const url = `https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=${encodeURIComponent(text)}`
     const res = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
@@ -20,7 +90,7 @@ async function streamElementsTTS(text: string, voice: string): Promise<Response 
       headers: {
         'Content-Type': 'audio/mpeg',
         'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-TTS-Provider': `polly-${voice.toLowerCase()}`,
+        'X-TTS-Provider': 'polly-zeina',
       },
     })
   } catch {
@@ -28,6 +98,7 @@ async function streamElementsTTS(text: string, voice: string): Promise<Response 
   }
 }
 
+// ─── Google Translate TTS (fallback #2) ────────────────────────────────
 async function googleTTS(text: string): Promise<Response> {
   const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=ar&client=tw-ob`
   const res = await fetch(url, {
@@ -47,17 +118,11 @@ async function googleTTS(text: string): Promise<Response> {
   })
 }
 
-// Map: our voice param → StreamElements/Polly voice name
-function mapVoice(voice: string): string {
-  const v = voice.toLowerCase()
-  if (v.includes('female') || v.includes('zariyah') || v.includes('salma')) return 'Zeina'
-  return 'Zeina' // Only reliable Arabic voice on StreamElements
-}
-
+// ─── Main handler ──────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const text = url.searchParams.get('text')?.slice(0, 500)
-  const requestedVoice = url.searchParams.get('voice') || 'Zeina'
+  const voice = url.searchParams.get('voice') || 'ar-SA-HamedNeural'
 
   if (!text) {
     return new Response(JSON.stringify({ error: 'text required' }), {
@@ -65,10 +130,14 @@ export async function GET(req: NextRequest) {
     })
   }
 
-  const seVoice = mapVoice(requestedVoice)
-  const seRes = await streamElementsTTS(text, seVoice)
+  // 1. Try Azure (neural)
+  const azureRes = await azureTTS(text, voice)
+  if (azureRes) return azureRes
+
+  // 2. Try StreamElements (Polly Zeina)
+  const seRes = await streamElementsTTS(text)
   if (seRes) return seRes
 
-  console.warn('[TTS] StreamElements failed, falling back to Google')
+  // 3. Google fallback
   return googleTTS(text)
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import { UserMenu } from './UserMenu'
+import { VoiceSelector } from './VoiceSelector'
 import { ThemeToggle } from './ThemeToggle'
 import { LanguageSelector } from './LanguageSelector'
 import { useT } from '@/lib/i18n/context'
@@ -54,6 +55,7 @@ export function Header() {
               <path d="M21 21l-4.35-4.35" />
             </svg>
           </Link>
+          <VoiceSelector />
           <LanguageSelector />
           <ThemeToggle />
           <UserMenu />
