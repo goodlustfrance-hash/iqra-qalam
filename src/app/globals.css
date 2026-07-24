@@ -17,26 +17,30 @@ body {
   position: relative;
 }
 
-/* Fond lisse et fluide — dégradés radiaux verts et dorés sans tuiles */
+/* Mosaïque 3D — motif étoile islamique 8 branches seamless + reliefs radiaux */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(ellipse 900px 700px at 12% 15%, rgba(212, 175, 55, 0.05), transparent 65%),
-    radial-gradient(ellipse 750px 550px at 88% 25%, rgba(34, 197, 94, 0.04), transparent 65%),
-    radial-gradient(ellipse 1000px 700px at 50% 100%, rgba(212, 175, 55, 0.04), transparent 70%),
-    radial-gradient(ellipse 600px 400px at 20% 90%, rgba(34, 197, 94, 0.03), transparent 65%);
+    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.08), transparent 65%),
+    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.05), transparent 65%),
+    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.06), transparent 70%),
+    url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.5' opacity='0.25'%3E%3Cpath d='M40 13 L46 34 L67 40 L46 46 L40 67 L34 46 L13 40 L34 34 Z' transform='translate(1,1)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='0.5' opacity='0.4'%3E%3Cpath d='M40 12 L46 34 L68 40 L46 46 L40 68 L34 46 L12 40 L34 34 Z'/%3E%3Cpath d='M0 40 L6 34 M0 40 L6 46'/%3E%3Cpath d='M80 40 L74 34 M80 40 L74 46'/%3E%3Cpath d='M40 0 L34 6 M40 0 L46 6'/%3E%3Cpath d='M40 80 L34 74 M40 80 L46 74'/%3E%3Ccircle cx='40' cy='40' r='1.2' fill='%23d4af37' fill-opacity='0.4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 80px 80px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   pointer-events: none;
   z-index: 0;
 }
 
 .dark body::before {
   background:
-    radial-gradient(ellipse 900px 700px at 12% 15%, rgba(212, 175, 55, 0.12), transparent 65%),
-    radial-gradient(ellipse 750px 550px at 88% 25%, rgba(34, 197, 94, 0.09), transparent 65%),
-    radial-gradient(ellipse 1000px 700px at 50% 100%, rgba(212, 175, 55, 0.10), transparent 70%),
-    radial-gradient(ellipse 600px 400px at 20% 90%, rgba(34, 197, 94, 0.07), transparent 65%);
+    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.15), transparent 65%),
+    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.1), transparent 65%),
+    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.1), transparent 70%),
+    url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.6' opacity='0.5'%3E%3Cpath d='M40 13 L46 34 L67 40 L46 46 L40 67 L34 46 L13 40 L34 34 Z' transform='translate(1.2,1.2)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f2c14e' stroke-width='0.5' opacity='0.55'%3E%3Cpath d='M40 12 L46 34 L68 40 L46 46 L40 68 L34 46 L12 40 L34 34 Z'/%3E%3Cpath d='M0 40 L6 34 M0 40 L6 46'/%3E%3Cpath d='M80 40 L74 34 M80 40 L74 46'/%3E%3Cpath d='M40 0 L34 6 M40 0 L46 6'/%3E%3Cpath d='M40 80 L34 74 M40 80 L46 74'/%3E%3Ccircle cx='40' cy='40' r='1.2' fill='%23f2c14e' fill-opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 80px 80px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
 }
 
 /* Le contenu passe au-dessus du fond */

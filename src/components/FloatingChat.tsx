@@ -102,10 +102,10 @@ export function FloatingChat() {
 
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif">
-              <textPath href="#ai-arc-top" startOffset="50%" textAnchor="middle">AI MUSLIM</textPath>
+            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle">
+              <textPath href="#ai-arc-top" startOffset="50%">AI MUSLIM</textPath>
             </text>
-            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" dangerouslySetInnerHTML={{ __html: '<textPath href="#ai-arc-bottom" side="right" startOffset="50%" text-anchor="middle">AI CHAT</textPath>' }} />
+            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" dangerouslySetInnerHTML={{ __html: '<textPath href="#ai-arc-bottom" side="right" startOffset="50%">AI CHAT</textPath>' }} />
 
             <circle cx="60" cy="60" r="36" fill="url(#ai-green)" stroke="#f2c14e" strokeWidth="0.9" />
             <ellipse cx="52" cy="48" rx="15" ry="6" fill="url(#ai-shine)" opacity="0.65" />
