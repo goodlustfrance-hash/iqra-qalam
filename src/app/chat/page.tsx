@@ -6,59 +6,24 @@ import { cn } from '@/lib/utils'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
-function getBestVoice(langCode: string): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null
-  const voices = window.speechSynthesis.getVoices()
-  const baseLang = langCode.split('-')[0].toLowerCase()
-  const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(baseLang))
-  if (langVoices.length === 0) return null
-  const priorities = ['Google', 'Neural', 'Premium', 'Enhanced', 'Denise', 'Julie', 'Amelie', 'Samantha', 'Zira', 'Microsoft']
-  for (const pref of priorities) {
-    const found = langVoices.find((v) => v.name.includes(pref))
-    if (found) return found
-  }
-  return langVoices[0]
-}
+const CrescentStar = ({ size = 24 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.28 15.52c-1.29 3.15-4.35 5.36-7.94 5.36-4.73 0-8.57-3.84-8.57-8.57 0-3.59 2.21-6.65 5.36-7.94-0.62 1.34-0.96 2.83-0.96 4.4 0 5.72 4.64 10.36 10.36 10.36 0.6 0 1.18-0.05 1.75-0.15z" />
+    <polygon points="18,3.5 18.9,5.8 21.3,5.8 19.4,7.3 20.1,9.6 18,8.2 15.9,9.6 16.6,7.3 14.7,5.8 17.1,5.8" />
+  </svg>
+)
 
 export default function ChatPage() {
-  const { t, lang } = useT()
+  const { t } = useT()
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [speaking, setSpeaking] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages])
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.getVoices()
-      return () => { window.speechSynthesis.cancel() }
-    }
-  }, [])
-
-  const langCodes: Record<string, string> = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', id: 'id-ID', zh: 'zh-CN' }
-
-  const speak = (text: string, index: number) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utter = new SpeechSynthesisUtterance(text)
-    utter.lang = langCodes[lang] || 'fr-FR'
-    const voice = getBestVoice(utter.lang)
-    if (voice) utter.voice = voice
-    utter.onstart = () => setSpeaking(index)
-    utter.onend = () => setSpeaking(null)
-    utter.onerror = () => setSpeaking(null)
-    window.speechSynthesis.speak(utter)
-  }
-
-  const stopSpeaking = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
-    setSpeaking(null)
-  }
 
   const send = async () => {
     if (!input.trim() || loading) return
@@ -91,8 +56,8 @@ export default function ChatPage() {
       <Header />
       <main className="mx-auto flex h-[calc(100vh-64px)] max-w-3xl flex-col px-6 py-6">
         <div className="mb-4 flex items-center justify-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-primary-900 text-2xl text-white shadow-lg dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
-            🕌
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-primary-900 text-white shadow-lg dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
+            <CrescentStar size={26} />
           </span>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-primary-900 dark:text-parchment-50">{t('chat.title')}</h1>
@@ -121,29 +86,6 @@ export default function ChatPage() {
                 {m.role === 'user' ? t('chat.you') : t('chat.assistant')}
               </p>
               <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
-              {m.role === 'assistant' && (
-                <button
-                  onClick={() => speaking === i ? stopSpeaking() : speak(m.content, i)}
-                  className={cn(
-                    'mt-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition',
-                    speaking === i
-                      ? 'bg-gold-500 text-white'
-                      : 'bg-primary-100 text-primary-700 hover:bg-primary-200 dark:bg-primary-700 dark:text-parchment-100 dark:hover:bg-primary-600'
-                  )}
-                >
-                  {speaking === i ? (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
-                      Arrêter
-                    </>
-                  ) : (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" /></svg>
-                      Écouter
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           ))}
           {loading && (

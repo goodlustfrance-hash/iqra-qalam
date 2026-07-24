@@ -65,6 +65,8 @@ export const translations = {
     },
     footer: {
     dedication: 'En hommage à ma mère, mon père, mon petit frère et tous nos défunts. Qu\'Allah leur fasse miséricorde et leur accorde le Firdaws.',
+    contactIntro: "Une question, une suggestion, un partenariat ? Écris-nous, nous te répondrons avec plaisir.",
+    contactButton: 'Nous contacter',
     },
         share: {
       title: 'Partager Iqra & Qalam',
@@ -183,6 +185,8 @@ export const translations = {
     },
     footer: {
     dedication: 'In memory of my mother, my father, my little brother and all our deceased. May Allah have mercy on them and grant them Firdaws.',
+    contactIntro: 'A question, a suggestion, a partnership? Write to us, we will gladly reply.',
+    contactButton: 'Contact us',
     },
         share: {
       title: 'Share Iqra & Qalam',
@@ -301,6 +305,8 @@ export const translations = {
     },
     footer: {
     dedication: 'En homenaje a mi madre, mi padre, mi hermanito y todos nuestros difuntos. Que Allah les tenga misericordia y les conceda el Firdaws.',
+    contactIntro: '¿Una pregunta, una sugerencia, una colaboración? Escríbenos, te responderemos con gusto.',
+    contactButton: 'Contáctanos',
     },
         share: {
       title: 'Compartir Iqra & Qalam',
@@ -419,6 +425,8 @@ export const translations = {
     },
     footer: {
     dedication: 'Sebagai penghormatan kepada ibuku, ayahku, adik lelakiku dan semua yang telah tiada. Semoga Allah merahmati mereka dan menganugerahkan Firdaus.',
+    contactIntro: 'Punya pertanyaan, saran, atau kerjasama? Tulis kepada kami, kami akan menjawab dengan senang hati.',
+    contactButton: 'Hubungi kami',
     },
         share: {
       title: 'Bagikan Iqra & Qalam',
@@ -537,6 +545,8 @@ export const translations = {
     },
     footer: {
     dedication: '谨以此纪念我的母亲、父亲、弟弟以及所有已故的亲人。愿真主慈悯他们,赐予他们至高天堂 (Firdaws)。',
+    contactIntro: '有问题、建议或合作意向?请给我们写信,我们会很高兴回复。',
+    contactButton: '联系我们',
     },
         share: {
       title: '分享 Iqra & Qalam',
