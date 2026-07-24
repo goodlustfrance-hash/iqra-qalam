@@ -58,7 +58,7 @@ export function ArabicText({
 
     const wordText = words[wordIndex]
     const qurancdnUrl = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(wordIndex + 1)}.mp3`
-    const ttsUrl = `/api/tts?text=${encodeURIComponent(wordText)}&lang=ar`
+    const ttsUrl = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(wordText)}`
 
     setPlayingIndex(wordIndex)
 

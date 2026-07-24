@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
+import { ChatText } from '@/components/ChatText'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -200,7 +201,7 @@ export function FloatingChat() {
                   ? 'ml-auto max-w-[85%] bg-primary-700 text-white dark:bg-gold-500 dark:text-primary-950'
                   : 'mr-auto max-w-[85%] bg-white text-primary-900 shadow-sm dark:bg-primary-800 dark:text-parchment-50'
               )}>
-                <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                <ChatText text={m.content} />
               </div>
             ))}
             {loading && (

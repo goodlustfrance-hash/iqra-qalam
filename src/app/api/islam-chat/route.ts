@@ -12,7 +12,7 @@ STRICT RULES:
 
 3. If unsure or if scholars differ, present the different opinions honestly.
 
-4. If asked about prayer times or nearby mosques, USE the LIVE_CONTEXT data provided below (from user's location) — do not invent times or places.
+4. If asked about prayer times or nearby mosques, USE the LIVE_CONTEXT data provided below (from user's location) — do not invent times or places. For mosque itineraries, ALWAYS include the full Google Maps URL as-is (starting with https://www.google.com/maps/…) so it becomes clickable — DO NOT shorten or paraphrase URLs.
 
 5. Respond in the same language as the user's question. Keep Arabic terms transliterated.
 
@@ -36,28 +36,41 @@ function detectIntent(text: string): 'prayer' | 'mosque' | 'both' | null {
 
 async function fetchPrayerTimes(loc: Location): Promise<string> {
   try {
-    const now = new Date()
-    const date = `${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}`
-    const url = `https://api.aladhan.com/v1/timings/${date}?latitude=${loc.lat}&longitude=${loc.lon}&method=3`
+    // Fetch server-side UTC date first for the API URL
+    const utcNow = new Date()
+    const dateStr = `${utcNow.getUTCDate()}-${utcNow.getUTCMonth() + 1}-${utcNow.getUTCFullYear()}`
+    const url = `https://api.aladhan.com/v1/timings/${dateStr}?latitude=${loc.lat}&longitude=${loc.lon}&method=3`
     const res = await fetch(url)
     if (!res.ok) return ''
     const j = await res.json()
     const t = j?.data?.timings
-    if (!t) return ''
-    const city = j?.data?.meta?.timezone || 'ta zone'
-    const hms = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false })
+    const timeZone = j?.data?.meta?.timezone
+    if (!t || !timeZone) return ''
+
+    // Compute the user's LOCAL current time using the timezone from aladhan (fixes 1h offset bug)
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone, hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(new Date())
+    const hour = parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10)
+    const minute = parseInt(parts.find((p) => p.type === 'minute')?.value || '0', 10)
+    const nowMin = hour * 60 + minute
+    const hms = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+
+    // Localized readable date
+    const localDate = new Intl.DateTimeFormat('fr-FR', {
+      timeZone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    }).format(new Date())
+
     const times = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
     const list = times.map((n) => `${n}: ${t[n]}`).join(' · ')
 
-    // Find next prayer
-    const nowMin = now.getHours() * 60 + now.getMinutes()
     const order: [string, string][] = [['Fajr', t.Fajr], ['Dhuhr', t.Dhuhr], ['Asr', t.Asr], ['Maghrib', t.Maghrib], ['Isha', t.Isha]]
     const next = order.find(([, tm]) => {
       const [h, m] = tm.split(':').map(Number)
       return h * 60 + m > nowMin
-    }) || ['Fajr (demain)', order[0][1]]
+    }) || [`Fajr (demain)`, order[0][1]]
 
-    return `PRAYER_TIMES for ${city} on ${date} (current local time ~${hms}):\n${list}\nNEXT PRAYER: ${next[0]} at ${next[1]}`
+    return `PRAYER_TIMES for timezone ${timeZone} on ${localDate} (user's LOCAL current time is ${hms}):\n${list}\nNEXT PRAYER: ${next[0]} at ${next[1]} (local time)`
   } catch { return '' }
 }
 

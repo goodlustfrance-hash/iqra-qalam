@@ -4,6 +4,7 @@ import { Header } from '@/components/Header'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
+import { ChatText } from '@/components/ChatText'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -142,7 +143,7 @@ export default function ChatPage() {
               <p className="mb-1 text-xs font-semibold opacity-70">
                 {m.role === 'user' ? t('chat.you') : t('chat.assistant')}
               </p>
-              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              <ChatText text={m.content} />
             </div>
           ))}
           {loading && (

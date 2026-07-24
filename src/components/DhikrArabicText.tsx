@@ -25,7 +25,7 @@ export function DhikrArabicText({ arabic }: { arabic: string }) {
     stopAllAudio()
     audio.pause()
     audio.currentTime = 0
-    const url = `/api/tts?text=${encodeURIComponent(words[wordIndex])}&lang=ar`
+    const url = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(words[wordIndex])}`
     audio.src = url
     setPlayingIndex(wordIndex)
     audio.play().catch(() => setPlayingIndex(null))

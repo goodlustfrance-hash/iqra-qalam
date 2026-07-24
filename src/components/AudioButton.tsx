@@ -12,7 +12,7 @@ export function AudioButton({ text, size = 'md', className }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
 
-  const url = `/api/tts?text=${encodeURIComponent(text)}&lang=ar`
+  const url = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(text)}`
 
   const fallbackTTS = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
