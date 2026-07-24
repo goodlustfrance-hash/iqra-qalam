@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
 
     if (buffer.length === 0) throw new Error('Empty audio')
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'audio/mpeg',
         'Cache-Control': 'public, max-age=31536000, immutable',
