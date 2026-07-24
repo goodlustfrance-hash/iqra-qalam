@@ -14,7 +14,7 @@ export async function speakArabic(text: string): Promise<void> {
       // Textes courts (<= 200 chars): GET (cacheable côté CDN)
       // Textes longs (Ayat al-Kursi, etc.): POST (URL trop longue sinon)
       if (text.length <= 200) {
-        src = `/api/tts-edge?text=${encodeURIComponent(text)}`
+        src = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(text)}`
       } else {
         const res = await fetch('/api/tts-edge', {
           method: 'POST',
