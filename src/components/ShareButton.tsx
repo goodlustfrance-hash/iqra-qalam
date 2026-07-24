@@ -7,7 +7,7 @@ export function ShareButton() {
   const [copied, setCopied] = useState(false)
 
   const handleShare = async () => {
-    const url = typeof window !== 'undefined' ? window.location.origin : ''
+    const url = 'https://app.iqraqalam.online'
     const shareData = {
       title: 'Iqra & Qalam',
       text: t('share.shareText'),
