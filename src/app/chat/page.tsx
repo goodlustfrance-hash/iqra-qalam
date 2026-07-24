@@ -4,7 +4,6 @@ import { Header } from '@/components/Header'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
-import { CrescentStar3D } from '@/components/CrescentStar3D'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -71,8 +70,8 @@ export default function ChatPage() {
       <Header />
       <main className="mx-auto flex h-[calc(100vh-64px)] max-w-3xl flex-col px-6 py-6">
         <div className="mb-4 flex items-center justify-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-primary-900 text-white shadow-lg dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
-            <CrescentStar3D size={26} />
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-green-600 to-green-800 shadow-lg overflow-hidden ring-2 ring-gold-400">
+            <img src="/ai-icon.png" alt="" className="h-10 w-10 object-contain" />
           </span>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-primary-900 dark:text-parchment-50">{t('chat.title')}</h1>

@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
-import { CrescentStar3D } from '@/components/CrescentStar3D'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -103,13 +102,10 @@ export function FloatingChat() {
 
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="12" fontWeight="800" letterSpacing="3.5" fontFamily="ui-sans-serif, system-ui, sans-serif">
+            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif">
               <textPath href="#ai-arc-top" startOffset="50%" textAnchor="middle">AI MUSLIM</textPath>
             </text>
-            <text fill="#f2c14e" fontSize="12" fontWeight="800" letterSpacing="3.5" fontFamily="ui-sans-serif, system-ui, sans-serif">
-              {/* @ts-expect-error side is SVG 2 attribute supported by modern browsers */}
-              <textPath href="#ai-arc-bottom" side="right" startOffset="50%" textAnchor="middle">AI CHAT</textPath>
-            </text>
+            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" dangerouslySetInnerHTML={{ __html: '<textPath href="#ai-arc-bottom" side="right" startOffset="50%" text-anchor="middle">AI CHAT</textPath>' }} />
 
             <circle cx="60" cy="60" r="36" fill="url(#ai-green)" stroke="#f2c14e" strokeWidth="0.9" />
             <ellipse cx="52" cy="48" rx="15" ry="6" fill="url(#ai-shine)" opacity="0.65" />
@@ -128,7 +124,7 @@ export function FloatingChat() {
           <div className="flex items-center justify-between bg-gradient-to-r from-primary-700 to-primary-900 px-4 py-3 text-white dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-                <CrescentStar3D size={22} />
+                <img src="/ai-icon.png" alt="" className="h-9 w-9 object-contain" />
               </span>
               <div>
                 <p className="text-base font-bold tracking-wide leading-tight">AI MUSLIM</p>
@@ -147,7 +143,7 @@ export function FloatingChat() {
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-parchment-50 p-4 dark:bg-primary-950">
             {messages.length === 0 && (
               <div className="mt-6 text-center">
-                <div className="mb-3 flex justify-center text-primary-500 dark:text-gold-300"><CrescentStar3D size={40} /></div>
+                <div className="mb-3 flex justify-center"><img src="/ai-icon.png" alt="" className="h-16 w-16 object-contain" /></div>
                 <p className="mb-2 font-display text-base italic leading-relaxed text-gold-700 dark:text-gold-300">
                   As-salamu alaykum wa rahmatullahi wa barakatuh
                 </p>
