@@ -56,23 +56,42 @@ export function FloatingChat() {
     setError(null)
 
     // Détection: si la question parle de prière/mosquée, tenter d'obtenir la géoloc
-    const needsLocation = /pri[eè]re|salat|prochaine|mosqu[eé]e|masjid|proche|autour|itin[eé]raire/i.test(userMsg.content)
+    const needsLocation = /pri[eè]re|salat|salah|namaz|prochain|horaire|adhan|athan|fajr|dhuhr|zuhr|asr|maghrib|isha|mosqu[eé]e|masjid|proche|autour|itin[eé]raire|où|near|nearest/i.test(userMsg.content)
     let location: { lat: number; lon: number } | undefined
-    if (needsLocation && typeof navigator !== 'undefined' && navigator.geolocation) {
-      try {
-        const stored = localStorage.getItem('iqra-user-location')
-        if (stored) {
+    if (needsLocation) {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        setMessages((m) => [...m, { role: 'assistant', content: '⚠️ Ton navigateur ne supporte pas la géolocalisation.' }])
+        setLoading(false)
+        return
+      }
+      // Cache local (30 min)
+      const stored = localStorage.getItem('iqra-user-location')
+      if (stored) {
+        try {
           const p = JSON.parse(stored) as { lat: number; lon: number; ts: number }
           if (Date.now() - p.ts < 30 * 60 * 1000) location = { lat: p.lat, lon: p.lon }
-        }
-        if (!location) {
+        } catch {}
+      }
+      if (!location) {
+        setMessages((m) => [...m, { role: 'assistant', content: '📍 Je récupère ta position… (clique **Autoriser** si ton navigateur demande)' }])
+        try {
           const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 60000 })
+            navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 })
           )
           location = { lat: pos.coords.latitude, lon: pos.coords.longitude }
           localStorage.setItem('iqra-user-location', JSON.stringify({ ...location, ts: Date.now() }))
+          setMessages((m) => m.slice(0, -1))
+        } catch (e) {
+          const err = e as GeolocationPositionError
+          let msg = '❌ Impossible d\'obtenir ta position.'
+          if (err.code === 1) msg = '❌ Tu as refusé l\'accès à ta position. Autorise-la dans les réglages du site (🔒 dans la barre d\'adresse) puis réessaie.'
+          else if (err.code === 2) msg = '❌ Position indisponible. Vérifie que la géolocalisation est activée sur ton appareil.'
+          else if (err.code === 3) msg = '❌ Délai dépassé. Réessaie dans un endroit avec meilleur GPS/Wi-Fi.'
+          setMessages((m) => [...m.slice(0, -1), { role: 'assistant', content: msg }])
+          setLoading(false)
+          return
         }
-      } catch { /* user denied — backend will handle */ }
+      }
     }
 
     try {
