@@ -64,6 +64,14 @@ function makeDecade(tenIdx: number): VocabItem[] {
       translation: `${num} — ${frCompound(ten.num, u)}`,
     })
   }
+  const nextTen = TENS_DATA[tenIdx + 1]
+  if (nextTen) {
+    items.push({
+      arabic: nextTen.ar,
+      transliteration: nextTen.tr,
+      translation: `${nextTen.num} — ${nextTen.fr}`,
+    })
+  }
   return items
 }
 
