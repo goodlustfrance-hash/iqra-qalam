@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { Header } from '@/components/Header'
 import Link from 'next/link'
+import { speakArabic } from '@/lib/audio'
+
 export interface VocabItem {
   arabic: string
   transliteration: string
@@ -17,12 +19,7 @@ interface Props {
   items?: VocabItem[]
 }
 
-async function speak(text: string) {
-  try {
-    const audio = new Audio(`/api/tts?text=${encodeURIComponent(text)}&lang=ar`)
-    await audio.play()
-  } catch { /* silent */ }
-}
+const speak = speakArabic
 
 function Card({ item }: { item: VocabItem }) {
   const [played, setPlayed] = useState(false)

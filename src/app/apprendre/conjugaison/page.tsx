@@ -1,10 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
-
-async function speak(text: string) {
-  try { await new Audio(`/api/tts?text=${encodeURIComponent(text)}&lang=ar`).play() } catch {}
-}
+import { speakArabic as speak } from '@/lib/audio'
 
 function Sound({ ar }: { ar: string }) {
   return (

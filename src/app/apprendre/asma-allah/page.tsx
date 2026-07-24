@@ -3,10 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { ASMA_ALLAH } from '@/lib/learn-data/asma-allah'
-
-async function speak(text: string) {
-  try { await new Audio(`/api/tts?text=${encodeURIComponent(text)}&lang=ar`).play() } catch {}
-}
+import { speakArabic as speak } from '@/lib/audio'
 
 export default function AsmaAllahPage() {
   const [expanded, setExpanded] = useState<number | null>(null)
