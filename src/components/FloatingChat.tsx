@@ -107,6 +107,7 @@ export function FloatingChat() {
               <textPath href="#ai-arc-top" startOffset="50%" textAnchor="middle">AI MUSLIM</textPath>
             </text>
             <text fill="#f2c14e" fontSize="12" fontWeight="800" letterSpacing="3.5" fontFamily="ui-sans-serif, system-ui, sans-serif">
+              {/* @ts-expect-error side is SVG 2 attribute supported by modern browsers */}
               <textPath href="#ai-arc-bottom" side="right" startOffset="50%" textAnchor="middle">AI CHAT</textPath>
             </text>
 
