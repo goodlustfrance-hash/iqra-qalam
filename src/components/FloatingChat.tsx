@@ -81,63 +81,39 @@ export function FloatingChat() {
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
             <defs>
-              <path id="ai-muslim-arc" d="M 60,60 m -48,0 a 48,48 0 1,1 96,0 a 48,48 0 1,1 -96,0" />
-              <radialGradient id="ai-muslim-ring" cx="50%" cy="30%" r="80%">
+              <path id="ai-arc-top" d="M 14,60 A 46,46 0 0,1 106,60" />
+              <path id="ai-arc-bottom" d="M 14,60 A 46,46 0 0,0 106,60" />
+              <radialGradient id="ai-ring" cx="50%" cy="30%" r="80%">
                 <stop offset="0%" stopColor="#134e4a" />
                 <stop offset="60%" stopColor="#0f3d3a" />
                 <stop offset="100%" stopColor="#052e2b" />
               </radialGradient>
-              <radialGradient id="ai-muslim-green" cx="30%" cy="25%" r="85%">
+              <radialGradient id="ai-green" cx="30%" cy="25%" r="85%">
                 <stop offset="0%" stopColor="#4ade80" />
                 <stop offset="45%" stopColor="#16a34a" />
                 <stop offset="90%" stopColor="#166534" />
                 <stop offset="100%" stopColor="#0f3d24" />
               </radialGradient>
-              <radialGradient id="ai-muslim-gold" cx="28%" cy="22%" r="95%">
-                <stop offset="0%" stopColor="#fff8dc" />
-                <stop offset="18%" stopColor="#ffe888" />
-                <stop offset="42%" stopColor="#f2c14e" />
-                <stop offset="70%" stopColor="#b8860b" />
-                <stop offset="100%" stopColor="#5c3d00" />
-              </radialGradient>
-              <linearGradient id="ai-muslim-shine" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id="ai-shine" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
                 <stop offset="60%" stopColor="#ffffff" stopOpacity="0.1" />
                 <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
               </linearGradient>
             </defs>
 
-            <circle cx="60" cy="60" r="58" fill="url(#ai-muslim-ring)" stroke="#f2c14e" strokeWidth="1.2" />
+            <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="10.5" fontWeight="800" letterSpacing="3.2" fontFamily="ui-sans-serif, system-ui, sans-serif">
-              <textPath href="#ai-muslim-arc" startOffset="0">
-                ✦ AI MUSLIM ✦ AI MUSLIM ✦ AI MUSLIM
-              </textPath>
+            <text fill="#f2c14e" fontSize="12" fontWeight="800" letterSpacing="3.5" fontFamily="ui-sans-serif, system-ui, sans-serif">
+              <textPath href="#ai-arc-top" startOffset="50%" textAnchor="middle">AI MUSLIM</textPath>
+            </text>
+            <text fill="#f2c14e" fontSize="12" fontWeight="800" letterSpacing="3.5" fontFamily="ui-sans-serif, system-ui, sans-serif">
+              <textPath href="#ai-arc-bottom" side="right" startOffset="50%" textAnchor="middle">AI CHAT</textPath>
             </text>
 
-            <circle cx="60" cy="60" r="34" fill="url(#ai-muslim-green)" stroke="#f2c14e" strokeWidth="0.9" />
-            <ellipse cx="52" cy="46" rx="14" ry="6" fill="url(#ai-muslim-shine)" opacity="0.7" />
+            <circle cx="60" cy="60" r="36" fill="url(#ai-green)" stroke="#f2c14e" strokeWidth="0.9" />
+            <ellipse cx="52" cy="48" rx="15" ry="6" fill="url(#ai-shine)" opacity="0.65" />
 
-            <g transform="translate(40 40) scale(1.66)">
-              <path
-                d="M20.28 15.52c-1.29 3.15-4.35 5.36-7.94 5.36-4.73 0-8.57-3.84-8.57-8.57 0-3.59 2.21-6.65 5.36-7.94-0.62 1.34-0.96 2.83-0.96 4.4 0 5.72 4.64 10.36 10.36 10.36 0.6 0 1.18-0.05 1.75-0.15z"
-                fill="url(#ai-muslim-gold)"
-                stroke="#8a6300"
-                strokeWidth="0.2"
-              />
-              <path
-                d="M5.5 8.5 Q7.5 5.8 11 5.2 Q10 6.8 8.2 8.4 Q6.8 9.4 5.5 8.5 Z"
-                fill="url(#ai-muslim-shine)"
-              />
-              <circle cx="6.4" cy="7.2" r="0.55" fill="#ffffff" opacity="0.95" />
-              <polygon
-                points="18,3.5 18.9,5.8 21.3,5.8 19.4,7.3 20.1,9.6 18,8.2 15.9,9.6 16.6,7.3 14.7,5.8 17.1,5.8"
-                fill="url(#ai-muslim-gold)"
-                stroke="#8a6300"
-                strokeWidth="0.2"
-              />
-              <circle cx="17.5" cy="5.3" r="0.32" fill="#ffffff" opacity="0.95" />
-            </g>
+            <image href="/ai-icon.png" x="30" y="30" width="60" height="60" preserveAspectRatio="xMidYMid meet" />
           </svg>
 
           <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-green-500 ring-2 ring-white dark:ring-primary-900">
