@@ -104,6 +104,9 @@ export const translations = {
       maghrib: 'Maghreb',
       isha: 'Isha',
       pointToKaaba: 'La flèche pointe vers la Kaaba',
+      qiblaLocked: '✓ Aligné vers la Kaaba',
+      deviation: 'Écart',
+      calibrate: 'Fais un mouvement en 8 pour calibrer la boussole',
     },
         dhikr: {
       title: 'Dhikr & invocations',
@@ -224,6 +227,9 @@ export const translations = {
       maghrib: 'Maghrib',
       isha: 'Isha',
       pointToKaaba: 'Arrow points to the Kaaba',
+      qiblaLocked: '✓ Aligned with the Kaaba',
+      deviation: 'Deviation',
+      calibrate: 'Move your phone in a figure-8 to calibrate the compass',
     },
         dhikr: {
       title: 'Dhikr & Duas',
@@ -344,6 +350,9 @@ export const translations = {
       maghrib: 'Maghrib',
       isha: 'Isha',
       pointToKaaba: 'La flecha apunta a la Kaaba',
+      qiblaLocked: '✓ Alineado con la Kaaba',
+      deviation: 'Desviación',
+      calibrate: 'Mueve el teléfono en forma de 8 para calibrar la brújula',
     },
         dhikr: {
       title: 'Dhikr e invocaciones',
@@ -464,6 +473,9 @@ export const translations = {
       maghrib: 'Maghrib',
       isha: 'Isya',
       pointToKaaba: 'Panah menunjuk ke Ka\'bah',
+      qiblaLocked: '✓ Sejajar dengan Ka\'bah',
+      deviation: 'Deviasi',
+      calibrate: 'Gerakkan ponsel dalam bentuk angka 8 untuk kalibrasi kompas',
     },
         dhikr: {
       title: 'Dzikir & doa',
@@ -584,6 +596,9 @@ export const translations = {
       maghrib: '昏礼',
       isha: '宵礼',
       pointToKaaba: '箭头指向克尔白',
+      qiblaLocked: '✓ 已对齐克尔白',
+      deviation: '偏差',
+      calibrate: '将手机做8字形移动以校准指南针',
     },
         dhikr: {
       title: '记主 & 祈祷',
