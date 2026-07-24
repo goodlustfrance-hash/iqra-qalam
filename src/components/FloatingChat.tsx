@@ -80,8 +80,8 @@ export function FloatingChat() {
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
             <defs>
-              <path id="ai-arc-top" d="M 14,60 A 46,46 0 0,1 106,60" />
-              <path id="ai-arc-bottom" d="M 14,60 A 46,46 0 0,0 106,60" />
+              <path id="ai-arc-top" d="M 19,60 A 41,41 0 0,1 101,60" />
+              <path id="ai-arc-bottom" d="M 19,60 A 41,41 0 0,0 101,60" />
               <radialGradient id="ai-ring" cx="50%" cy="30%" r="80%">
                 <stop offset="0%" stopColor="#134e4a" />
                 <stop offset="60%" stopColor="#0f3d3a" />

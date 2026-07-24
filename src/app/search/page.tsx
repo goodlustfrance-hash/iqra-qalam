@@ -53,10 +53,14 @@ export default function SearchPage() {
         <p className="mb-6 text-sm text-primary-600 dark:text-parchment-200">{t('search.subtitle')}</p>
 
         <form onSubmit={handleSubmit} className="mb-8 space-y-3">
-          <div className="flex gap-2">
-            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search.placeholder')} className="flex-1 rounded-lg border border-parchment-200 bg-white px-4 py-3 text-primary-900 placeholder:text-primary-400 focus:border-primary-500 focus:outline-none dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50 dark:placeholder:text-parchment-400" autoFocus dir={isArabic ? 'rtl' : 'ltr'} />
-            <button type="submit" disabled={loading || !query.trim()} className="rounded-lg bg-primary-700 px-6 py-3 font-medium text-white transition hover:bg-primary-800 disabled:opacity-50 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400">
-              {loading ? t('search.searching') : t('search.searchBtn')}
+          <div className="flex items-center gap-2">
+            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search.placeholder')} className="min-w-0 flex-1 rounded-lg border border-parchment-200 bg-white px-4 py-3 text-primary-900 placeholder:text-primary-400 focus:border-primary-500 focus:outline-none dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50 dark:placeholder:text-parchment-400" autoFocus dir={isArabic ? 'rtl' : 'ltr'} />
+            <button type="submit" disabled={loading || !query.trim()} aria-label={t('search.searchBtn')} className="flex flex-shrink-0 items-center justify-center rounded-lg bg-primary-700 px-3 py-3 font-medium text-white transition hover:bg-primary-800 disabled:opacity-50 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400 sm:px-6">
+              <span className="hidden sm:inline">{loading ? t('search.searching') : t('search.searchBtn')}</span>
+              <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
             </button>
           </div>
           <select value={edition} onChange={(e) => setEdition(e.target.value)} className="rounded-lg border border-parchment-200 bg-white px-3 py-2 text-sm text-primary-700 dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-100">
