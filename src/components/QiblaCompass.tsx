@@ -89,9 +89,10 @@ export function QiblaCompass({ lat, lon }: { lat: number; lon: number }) {
     if (!('DeviceOrientationEvent' in window)) { setStatus('unavailable'); return }
     setStatus('granted')
 
-    if ('ondeviceorientationabsolute' in window) {
+    const hasAbsolute = 'ondeviceorientationabsolute' in window
+    if (hasAbsolute) {
       window.addEventListener('deviceorientationabsolute', handleAbsolute as EventListener, true)
-      setTimeout(() => {
+      window.setTimeout(() => {
         if (!usedAbsoluteRef.current) {
           window.addEventListener('deviceorientation', handleOrientation, true)
         }
