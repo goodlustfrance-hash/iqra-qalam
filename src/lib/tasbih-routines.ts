@@ -80,12 +80,12 @@ export const ROUTINES: DhikrRoutine[] = [
     color: 'from-orange-400 to-orange-600',
     steps: [
       {
-        arabic: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيم — اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّوم',
-        transliteration: 'Aʿūdhu bi-llāh... Āyat al-Kursī',
-        translation: 'Verset du Trône (Coran 2:255)',
+        arabic: 'اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+        transliteration: 'Allāhu lā ilāha illā huwa al-ḥayyu al-qayyūm. Lā taʾkhudhuhu sinatun wa lā nawm. Lahu mā fī s-samāwāti wa mā fī al-arḍ. Man dhā alladhī yashfaʿu ʿindahu illā bi-idhnih ? Yaʿlamu mā bayna aydīhim wa mā khalfahum. Wa lā yuḥīṭūna bi-shayʾin min ʿilmihi illā bi-mā shāʾ. Wasiʿa kursiyyuhu s-samāwāti wa al-arḍ. Wa lā yaʾūduhu ḥifẓuhumā. Wa huwa al-ʿaliyyu al-ʿaẓīm.',
+        translation: 'Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste par Lui-même. Ni assoupissement ni sommeil ne Le saisissent. À Lui appartient tout ce qui est dans les cieux et sur la terre. Qui peut intercéder auprès de Lui sans Sa permission ? Il connaît leur passé et leur futur. Et de Sa science, ils n\'embrassent que ce qu\'Il veut. Son Trône déborde les cieux et la terre, dont la garde ne Lui coûte aucune peine. Et Il est le Très-Haut, le Très-Grand. (Coran 2:255 — Āyat al-Kursī)',
         target: 1,
-        source: 'Coran 2:255 — Nasa\'i, Al-Kubra n°9928',
-        benefit: 'Le récite matin et soir : sera protégé jusqu\'au soir/matin suivant.',
+        source: 'Coran 2:255 — Nasa\'i n°9928',
+        benefit: 'Récité matin et soir : Allah protège le serviteur jusqu\'au soir/matin suivant.',
       },
       {
         arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيم',
@@ -130,11 +130,12 @@ export const ROUTINES: DhikrRoutine[] = [
     color: 'from-indigo-500 to-indigo-800',
     steps: [
       {
-        arabic: 'اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّوم — آيَة الْكُرْسِيّ',
-        transliteration: 'Āyat al-Kursī',
-        translation: 'Verset du Trône (Coran 2:255)',
+        arabic: 'اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+        transliteration: 'Allāhu lā ilāha illā huwa al-ḥayyu al-qayyūm. Lā taʾkhudhuhu sinatun wa lā nawm. Lahu mā fī s-samāwāti wa mā fī al-arḍ. Man dhā alladhī yashfaʿu ʿindahu illā bi-idhnih ? Yaʿlamu mā bayna aydīhim wa mā khalfahum. Wa lā yuḥīṭūna bi-shayʾin min ʿilmihi illā bi-mā shāʾ. Wasiʿa kursiyyuhu s-samāwāti wa al-arḍ. Wa lā yaʾūduhu ḥifẓuhumā. Wa huwa al-ʿaliyyu al-ʿaẓīm.',
+        translation: 'Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste par Lui-même. Ni assoupissement ni sommeil ne Le saisissent. À Lui appartient tout ce qui est dans les cieux et sur la terre. Qui peut intercéder auprès de Lui sans Sa permission ? Il connaît leur passé et leur futur. Et de Sa science, ils n\'embrassent que ce qu\'Il veut. Son Trône déborde les cieux et la terre, dont la garde ne Lui coûte aucune peine. Et Il est le Très-Haut, le Très-Grand. (Coran 2:255 — Āyat al-Kursī)',
         target: 1,
         source: 'Coran 2:255',
+        benefit: 'Récité matin et soir : Allah protège le serviteur.',
       },
       {
         arabic: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِن شَرِّ مَا خَلَق',

@@ -19,6 +19,11 @@ export function Header() {
   useEffect(() => { setOpen(false); setMoreOpen(false) }, [pathname])
 
   useEffect(() => {
+    document.body.classList.toggle('menu-open', open)
+    return () => document.body.classList.remove('menu-open')
+  }, [open])
+
+  useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false)
     }
@@ -72,7 +77,7 @@ export function Header() {
   ] : []
 
   return (
-    <header className="sticky top-0 z-40 border-b border-parchment-200 bg-parchment-50/80 backdrop-blur-md transition-colors dark:border-primary-800 dark:bg-primary-950/80">
+    <header className={`sticky top-0 border-b border-parchment-200 bg-parchment-50/80 backdrop-blur-md transition-colors dark:border-primary-800 dark:bg-primary-950/80 ${open ? 'z-[60]' : 'z-40'}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2 sm:px-6 sm:py-3">
         <Link href="/" className="flex items-center flex-shrink-0" onClick={() => setOpen(false)}>
           <img src="/logo.png" alt="Iqra & Qalam" className="logo-no-reflection h-14 w-auto sm:h-16" />
@@ -165,8 +170,8 @@ export function Header() {
 
       {/* Mobile drawer */}
       {open && (
-        <div className="border-t border-parchment-200 bg-parchment-50 dark:border-primary-800 dark:bg-primary-950 lg:hidden">
-          <nav className="mx-auto max-w-6xl px-4 py-4">
+        <div className="border-t border-parchment-200 bg-parchment-50 dark:border-primary-800 dark:bg-primary-950 lg:hidden overflow-y-auto" style={{ maxHeight: 'calc(100vh - 68px)' }}>
+          <nav className="mx-auto max-w-6xl px-4 py-4 pb-8">
             {mobileSections.map((section) => (
               <div key={section.title} className="mb-4">
                 <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-widest text-primary-500 dark:text-parchment-400">

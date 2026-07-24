@@ -122,7 +122,8 @@ async function googleTTS(text: string): Promise<Response> {
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const text = url.searchParams.get('text')?.slice(0, 500)
-  const voice = url.searchParams.get('voice') || 'ar-SA-HamedNeural'
+  // Force Hamed male voice — ignore any voice param
+  const voice = 'ar-SA-HamedNeural'
 
   if (!text) {
     return new Response(JSON.stringify({ error: 'text required' }), {
@@ -130,14 +131,13 @@ export async function GET(req: NextRequest) {
     })
   }
 
-  // 1. Try Azure (neural)
-  const azureRes = await azureTTS(text, voice)
+  // Try Azure with Hamed. If it fails, try again once.
+  let azureRes = await azureTTS(text, voice)
+  if (!azureRes) azureRes = await azureTTS(text, voice)
   if (azureRes) return azureRes
 
-  // 2. Try StreamElements (Polly Zeina)
-  const seRes = await streamElementsTTS(text)
-  if (seRes) return seRes
-
-  // 3. Google fallback
+  // If Azure fails, log clearly and use Google as last resort.
+  // (StreamElements Zeina is female — avoided so voice stays consistent-ish)
+  console.error('[TTS] Azure failed twice — verify AZURE_SPEECH_KEY & AZURE_SPEECH_REGION on Vercel and redeploy')
   return googleTTS(text)
 }

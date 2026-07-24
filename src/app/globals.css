@@ -17,6 +17,11 @@ body {
   position: relative;
 }
 
+/* Cache le bouton flottant AI MUSLIM quand le menu mobile est ouvert */
+body.menu-open [aria-label="AI MUSLIM"] {
+  display: none !important;
+}
+
 /* Mosaïque 3D — image PNG fournie + relief lumineux */
 body::before {
   content: '';
