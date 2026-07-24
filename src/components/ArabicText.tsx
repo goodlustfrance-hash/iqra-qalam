@@ -22,7 +22,7 @@ export function ArabicText({
   className?: string
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const [playingIndex, setPlayingIndex] = useState<number | null>(null)
+  const [state, setState] = useState<{ idx: number; kind: 'loading' | 'playing' } | null>(null)
   const fallbackTriedRef = useRef(false)
 
   const currentAyahIndex = useAudioStore((s) => s.currentIndex)
@@ -47,7 +47,8 @@ export function ArabicText({
     }
   }
 
-  const playWord = (wordIndex: number) => {
+  const playWord = (i: number) => {
+    if (state) return
     const audio = audioRef.current
     if (!audio) return
 
@@ -56,11 +57,11 @@ export function ArabicText({
     audio.currentTime = 0
     fallbackTriedRef.current = false
 
-    const wordText = words[wordIndex]
-    const qurancdnUrl = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(wordIndex + 1)}.mp3`
+    const wordText = words[i]
+    const qurancdnUrl = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(i + 1)}.mp3`
     const ttsUrl = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(wordText)}`
 
-    setPlayingIndex(wordIndex)
+    setState({ idx: i, kind: 'loading' })
 
     const tryUrl = (url: string) => {
       audio.src = url
@@ -69,18 +70,19 @@ export function ArabicText({
           fallbackTriedRef.current = true
           tryUrl(ttsUrl)
         } else {
-          setPlayingIndex(null)
+          setState(null)
         }
       })
     }
 
-    // Error handler triggers TTS fallback if qurancdn URL fails to load
+    audio.onplaying = () => setState({ idx: i, kind: 'playing' })
+    audio.onended = () => setState(null)
     audio.onerror = () => {
       if (!fallbackTriedRef.current) {
         fallbackTriedRef.current = true
         tryUrl(ttsUrl)
       } else {
-        setPlayingIndex(null)
+        setState(null)
       }
     }
 
@@ -107,20 +109,17 @@ export function ArabicText({
 
   return (
     <div dir="rtl" className={cn('font-arabic text-3xl leading-loose', className)}>
-      <audio
-        ref={audioRef}
-        onEnded={() => setPlayingIndex(null)}
-        preload="none"
-      />
+      <audio ref={audioRef} preload="none" />
       {words.map((word, i) => {
         const isKaraokeCurrent = isThisAyahPlaying && currentWordIndex === i
-        const wordPlayed = playingIndex === i
+        const mine = state?.idx === i ? state.kind : null
 
         const wrapperClass = cn(
           'mx-1 rounded px-1.5 py-0.5 transition',
           isKaraokeCurrent && 'bg-gold-300 ring-2 ring-gold-500 dark:bg-gold-700 dark:ring-gold-400',
-          wordPlayed && !isKaraokeCurrent && 'bg-gold-200 dark:bg-gold-800/70',
-          wbw && !isKaraokeCurrent && !wordPlayed && 'hover:bg-gold-100 dark:hover:bg-gold-900/40 cursor-pointer'
+          mine === 'playing' && !isKaraokeCurrent && 'bg-gold-300 ring-2 ring-gold-500 animate-pulse dark:bg-gold-700 dark:ring-gold-400',
+          mine === 'loading' && !isKaraokeCurrent && 'bg-gold-100 ring-2 ring-gold-400 dark:bg-gold-900/50 dark:ring-gold-500',
+          wbw && !isKaraokeCurrent && !mine && 'hover:bg-gold-100 dark:hover:bg-gold-900/40 cursor-pointer'
         )
 
         if (wbw) {
@@ -128,7 +127,8 @@ export function ArabicText({
             <button
               key={i}
               onClick={() => playWord(i)}
-              className={wrapperClass}
+              disabled={!!state}
+              className={cn(wrapperClass, 'disabled:cursor-wait')}
               title={`Écouter le mot ${i + 1}`}
             >
               {renderTokens(word)}
