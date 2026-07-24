@@ -25,16 +25,16 @@ body::before {
   background-image: url('/mosaic-3d.jpg');
   background-size: 500px 500px;
   background-repeat: repeat;
-  opacity: 0.18;
-  filter: sepia(1) saturate(1.8) hue-rotate(-15deg) brightness(1.4);
+  opacity: 0.45;
+  filter: sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(1.35) contrast(1.15);
   pointer-events: none;
   z-index: 0;
-  mix-blend-mode: overlay;
+  mix-blend-mode: multiply;
 }
 
 .dark body::before {
-  opacity: 0.32;
-  filter: sepia(1) saturate(2.2) hue-rotate(-10deg) brightness(1.25);
+  opacity: 0.42;
+  filter: sepia(1) saturate(2.5) hue-rotate(-8deg) brightness(1.3) contrast(1.1);
   mix-blend-mode: soft-light;
 }
 

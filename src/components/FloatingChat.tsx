@@ -80,7 +80,7 @@ export function FloatingChat() {
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
             <defs>
-              <path id="ai-arc-top" d="M 17,60 A 43,43 0 0,1 103,60" />
+              <path id="ai-arc-top" d="M 14,60 A 46,46 0 0,1 106,60" />
               <radialGradient id="ai-ring" cx="50%" cy="30%" r="80%">
                 <stop offset="0%" stopColor="#134e4a" />
                 <stop offset="60%" stopColor="#0f3d3a" />
@@ -101,7 +101,7 @@ export function FloatingChat() {
 
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="11" fontWeight="800" letterSpacing="2.5" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle">
+            <text fill="#f2c14e" fontSize="14" fontWeight="900" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }}>
               <textPath href="#ai-arc-top" startOffset="50%">AI MUSLIM</textPath>
             </text>
 
