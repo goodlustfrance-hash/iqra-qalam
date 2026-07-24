@@ -116,7 +116,7 @@ export function FloatingChat() {
         <button
           onClick={() => setOpen(true)}
           className="group fixed bottom-6 right-6 z-50 h-24 w-24 sm:h-28 sm:w-28 rounded-full transition-transform hover:scale-110 focus:outline-none"
-          aria-label="AI MUSLIM"
+          aria-label="IRSHAD IA"
           style={{ filter: 'drop-shadow(0 8px 20px rgba(0,0,0,0.4))' }}
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
@@ -143,7 +143,7 @@ export function FloatingChat() {
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
             <text fill="#f2c14e" fontSize="15" fontWeight="900" letterSpacing="3.2" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.55))' }}>
-              <textPath href="#ai-arc-top" startOffset="50%">AI MUSLIM</textPath>
+              <textPath href="#ai-arc-top" startOffset="50%">IRSHAD IA</textPath>
             </text>
 
             {/* Étoile 5 branches en bas pour équilibre */}
@@ -171,7 +171,7 @@ export function FloatingChat() {
                 <img src="/ai-icon.png" alt="" className="h-9 w-9 object-contain" />
               </span>
               <div>
-                <p className="text-base font-bold tracking-wide leading-tight">AI MUSLIM</p>
+                <p className="text-base font-bold tracking-wide leading-tight">IRSHAD IA</p>
                 <p className="text-[10px] opacity-80">Coran & Sunna authentique</p>
               </div>
             </div>

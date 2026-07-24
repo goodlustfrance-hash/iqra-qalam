@@ -22,17 +22,27 @@ interface Props {
 const speak = speakArabic
 
 function Card({ item }: { item: VocabItem }) {
-  const [played, setPlayed] = useState(false)
+  const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle')
   const onClick = async () => {
-    setPlayed(true)
+    if (state !== 'idle') return
+    setState('loading')
+    // switch to "playing" after a short delay for visual continuity
+    const t = setTimeout(() => setState('playing'), 250)
     await speak(item.arabic)
-    setTimeout(() => setPlayed(false), 600)
+    clearTimeout(t)
+    setState('idle')
   }
+  const highlight = state !== 'idle'
   return (
     <button
       onClick={onClick}
-      className="group flex w-full flex-col items-center rounded-xl border border-parchment-200 bg-white/70 p-4 text-center transition-all hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-md dark:border-primary-800 dark:bg-primary-900/60 dark:hover:border-gold-500"
-      style={item.color ? { borderColor: item.color } : undefined}
+      disabled={state !== 'idle'}
+      className={`group flex w-full flex-col items-center rounded-xl border p-4 text-center transition-all hover:-translate-y-0.5 hover:shadow-md ${
+        highlight
+          ? 'border-gold-500 bg-gold-50 shadow-lg dark:border-gold-400 dark:bg-primary-800'
+          : 'border-parchment-200 bg-white/70 hover:border-gold-400 dark:border-primary-800 dark:bg-primary-900/60 dark:hover:border-gold-500'
+      }`}
+      style={item.color && !highlight ? { borderColor: item.color } : undefined}
     >
       {item.color && (
         <span className="mb-2 h-8 w-8 rounded-full border border-parchment-300 dark:border-primary-700" style={{ background: item.color }} />
@@ -41,7 +51,25 @@ function Card({ item }: { item: VocabItem }) {
       <p className="text-xs italic text-primary-600 dark:text-parchment-300">{item.transliteration}</p>
       <p className="mt-1 text-sm font-medium text-primary-800 dark:text-parchment-100">{item.translation}</p>
       {item.extra && <p className="mt-1 text-[11px] text-primary-500 dark:text-parchment-400">{item.extra}</p>}
-      <span className={`mt-2 text-lg transition ${played ? 'text-gold-500 scale-110' : 'text-primary-400 group-hover:text-gold-500'}`}>🔊</span>
+      <span className={`mt-2 flex items-center gap-1.5 text-lg transition ${
+        state === 'playing' ? 'text-gold-500 scale-110 animate-pulse' :
+        state === 'loading' ? 'text-gold-500' :
+        'text-primary-400 group-hover:text-gold-500'
+      }`}>
+        {state === 'loading' ? (
+          <>
+            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
+              <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            <span className="text-xs">Chargement…</span>
+          </>
+        ) : state === 'playing' ? (
+          <>🔊 <span className="text-xs">En lecture</span></>
+        ) : (
+          '🔊'
+        )}
+      </span>
     </button>
   )
 }

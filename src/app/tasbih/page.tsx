@@ -4,6 +4,7 @@ import { Header } from '@/components/Header'
 import Link from 'next/link'
 import { ROUTINES, type DhikrRoutine } from '@/lib/tasbih-routines'
 import { speakArabic } from '@/lib/audio'
+import { PlayButton } from '@/components/PlayButton'
 
 function vibrate(pattern: number | number[]) {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern)
@@ -146,12 +147,7 @@ export default function TasbihPage() {
               >
                 Remettre à 0
               </button>
-              <button
-                onClick={() => speakArabic('سُبْحَانَ اللَّه')}
-                className="rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400"
-              >
-                🔊 Écouter
-              </button>
+              <PlayButton text="سُبْحَانَ اللَّه" className="rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400" />
             </div>
           </div>
         )}
@@ -184,12 +180,7 @@ export default function TasbihPage() {
               <p className="mb-2 text-sm italic text-primary-600 dark:text-parchment-300">{currentStep.transliteration}</p>
               <p className="text-sm text-primary-800 dark:text-parchment-100">{currentStep.translation}</p>
               <div className="mt-3 flex items-center gap-2">
-                <button
-                  onClick={() => speakArabic(currentStep.arabic)}
-                  className="rounded-full bg-primary-700 px-3 py-1 text-xs font-medium text-white hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400"
-                >
-                  🔊 Écouter
-                </button>
+                <PlayButton text={currentStep.arabic} className="rounded-full bg-primary-700 px-3 py-1 text-xs font-medium text-white hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400" />
                 <p className="text-[10px] italic text-primary-500 dark:text-parchment-400">{currentStep.source}</p>
               </div>
               {currentStep.benefit && (

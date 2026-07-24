@@ -35,7 +35,7 @@ export function Header() {
     { href: '/apprendre', label: t('nav.apprendre'), icon: '📖' },
     { href: '/coran', label: t('nav.lecture'), icon: '📕' },
     { href: '/dhikr', label: t('dhikr.title'), icon: '📿' },
-    { href: '/chat', label: 'AI Muslim', icon: '💬' },
+    { href: '/chat', label: 'IRSHAD IA', icon: '💬' },
   ]
 
   const moreNav = [
@@ -61,7 +61,7 @@ export function Header() {
     { title: '🎨 Créer & Assistant', items: [
       { href: '/qalam', label: 'Qalam — Calligraphie' },
       { href: '/tajwid', label: 'Tajwid' },
-      { href: '/chat', label: 'AI Muslim' },
+      { href: '/chat', label: 'IRSHAD IA' },
     ]},
     { title: '🔍 Outils', items: [
       { href: '/search', label: 'Rechercher un verset' },

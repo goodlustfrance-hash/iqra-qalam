@@ -1,11 +1,32 @@
 'use client'
+import { useState } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { speakArabic as speak } from '@/lib/audio'
 
 function Sound({ ar }: { ar: string }) {
+  const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle')
+  const onClick = async () => {
+    if (state !== 'idle') return
+    setState('loading')
+    const t = setTimeout(() => setState('playing'), 250)
+    await speak(ar)
+    clearTimeout(t)
+    setState('idle')
+  }
   return (
-    <button onClick={() => speak(ar)} className="ml-2 text-primary-500 hover:text-gold-500" title="Écouter">🔊</button>
+    <button onClick={onClick} disabled={state !== 'idle'} className={`ml-2 transition disabled:opacity-60 ${
+      state === 'playing' ? 'text-gold-500 animate-pulse' :
+      state === 'loading' ? 'text-gold-500' :
+      'text-primary-500 hover:text-gold-500'
+    }`} title="Écouter">
+      {state === 'loading' ? (
+        <svg className="inline-block animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
+          <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      ) : '🔊'}
+    </button>
   )
 }
 
