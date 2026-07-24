@@ -10,36 +10,23 @@
 
 html {
   scroll-behavior: smooth;
-  /* iOS: empêche le scroll horizontal accidentel et le rebond élastique */
   overflow-x: hidden;
-  overscroll-behavior-y: none;
-  /* Fixe la hauteur du viewport iOS (barre d'adresse dynamique) */
-  height: 100%;
-  height: -webkit-fill-available;
 }
 
 body {
   font-feature-settings: 'rlig' 1, 'calt' 1;
   position: relative;
   overflow-x: hidden;
-  overscroll-behavior: none;
-  min-height: 100vh;
   min-height: 100dvh;
-  min-height: -webkit-fill-available;
-  -webkit-overflow-scrolling: touch;
-  /* Fond mosaïque directement sur body — scroll avec le contenu (stable sur iOS) */
+  /* Fond mosaïque — scroll natif avec le contenu (compatible iOS + Android) */
   background-image: url('/mosaic-3d.jpg');
   background-size: 400px 400px;
   background-repeat: repeat;
-  background-attachment: scroll;
 }
 
-/* Empêche tout élément de dépasser horizontalement (bug fréquent iOS) */
-* {
-  max-width: 100vw;
-}
 img, video, svg {
   max-width: 100%;
+  height: auto;
 }
 
 /* Cache le bouton flottant IRSHAD IA quand le menu mobile est ouvert */

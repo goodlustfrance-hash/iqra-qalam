@@ -3,20 +3,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { ASMA_ALLAH } from '@/lib/learn-data/asma-allah'
-import { speakArabic as speak } from '@/lib/audio'
+import { PlayButton } from '@/components/PlayButton'
 
 export default function AsmaAllahPage() {
   const [expanded, setExpanded] = useState<number | null>(null)
-  const [audioState, setAudioState] = useState<{ id: number; state: 'loading' | 'playing' } | null>(null)
-
-  const play = async (id: number, ar: string) => {
-    if (audioState) return
-    setAudioState({ id, state: 'loading' })
-    const t = setTimeout(() => setAudioState({ id, state: 'playing' }), 300)
-    await speak(ar)
-    clearTimeout(t)
-    setAudioState(null)
-  }
 
   return (
     <>
@@ -48,7 +38,6 @@ export default function AsmaAllahPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {ASMA_ALLAH.map((n) => {
             const isOpen = expanded === n.id
-            const myAudio = audioState?.id === n.id ? audioState.state : null
             return (
               <div
                 key={n.id}
@@ -66,23 +55,7 @@ export default function AsmaAllahPage() {
                     <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gold-500 text-xs font-bold text-primary-950">
                       {n.id}
                     </span>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); play(n.id, n.arabic) }}
-                      disabled={!!audioState}
-                      className={`text-lg transition disabled:opacity-60 ${
-                        myAudio === 'playing' ? 'scale-125 text-gold-500 animate-pulse' :
-                        myAudio === 'loading' ? 'text-gold-500' :
-                        'text-primary-400 hover:text-gold-500'
-                      }`}
-                      aria-label="Écouter"
-                    >
-                      {myAudio === 'loading' ? (
-                        <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
-                          <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                        </svg>
-                      ) : '🔊'}
-                    </button>
+                    <PlayButton text={n.arabic} size="md" />
                   </div>
                   <p className="mb-1 text-center font-arabic text-3xl text-primary-900 dark:text-gold-300">
                     {n.arabic}

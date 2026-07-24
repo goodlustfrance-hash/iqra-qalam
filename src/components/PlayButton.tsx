@@ -4,49 +4,51 @@ import { speakArabic } from '@/lib/audio'
 
 interface Props {
   text: string
+  size?: 'sm' | 'md' | 'lg'
   className?: string
-  labelIdle?: string
-  labelLoading?: string
-  labelPlaying?: string
 }
 
-export function PlayButton({
-  text,
-  className = '',
-  labelIdle = '🔊 Écouter',
-  labelLoading = 'Chargement…',
-  labelPlaying = 'En lecture',
-}: Props) {
+/**
+ * Bouton audio unifié — 3 états : idle (🔊) → loading (spinner) → playing (🔊 pulse doré).
+ * Le spinner tourne dès le clic et jusqu'à ce que le son sorte réellement.
+ */
+export function PlayButton({ text, size = 'md', className = '' }: Props) {
   const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle')
-  const onClick = async () => {
+
+  const onClick = async (e: React.MouseEvent) => {
+    e.stopPropagation()
     if (state !== 'idle') return
     setState('loading')
-    const t = setTimeout(() => setState('playing'), 250)
+    const t = setTimeout(() => setState('playing'), 300)
     await speakArabic(text)
     clearTimeout(t)
     setState('idle')
   }
+
+  const sizes = {
+    sm: { icon: 16, text: 'text-sm' },
+    md: { icon: 20, text: 'text-lg' },
+    lg: { icon: 24, text: 'text-2xl' },
+  }[size]
+
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={state !== 'idle'}
-      className={`inline-flex items-center gap-1.5 transition disabled:opacity-70 ${
-        state === 'playing' ? 'animate-pulse' : ''
-      } ${className}`}
+      aria-label="Écouter"
+      className={`inline-flex items-center justify-center transition disabled:cursor-wait ${
+        state === 'playing' ? 'scale-110 text-gold-500 animate-pulse' :
+        state === 'loading' ? 'text-gold-500' :
+        'text-primary-500 hover:text-gold-500 dark:text-parchment-300 dark:hover:text-gold-300'
+      } ${sizes.text} ${className}`}
     >
       {state === 'loading' ? (
-        <>
-          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
-            <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-          <span>{labelLoading}</span>
-        </>
-      ) : state === 'playing' ? (
-        <>🔊 <span>{labelPlaying}</span></>
-      ) : (
-        <span>{labelIdle}</span>
-      )}
+        <svg className="animate-spin" width={sizes.icon} height={sizes.icon} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
+          <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      ) : '🔊'}
     </button>
   )
 }
