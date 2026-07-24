@@ -54,11 +54,32 @@ export function FloatingChat() {
     setInput('')
     setLoading(true)
     setError(null)
+
+    // Détection: si la question parle de prière/mosquée, tenter d'obtenir la géoloc
+    const needsLocation = /pri[eè]re|salat|prochaine|mosqu[eé]e|masjid|proche|autour|itin[eé]raire/i.test(userMsg.content)
+    let location: { lat: number; lon: number } | undefined
+    if (needsLocation && typeof navigator !== 'undefined' && navigator.geolocation) {
+      try {
+        const stored = localStorage.getItem('iqra-user-location')
+        if (stored) {
+          const p = JSON.parse(stored) as { lat: number; lon: number; ts: number }
+          if (Date.now() - p.ts < 30 * 60 * 1000) location = { lat: p.lat, lon: p.lon }
+        }
+        if (!location) {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 60000 })
+          )
+          location = { lat: pos.coords.latitude, lon: pos.coords.longitude }
+          localStorage.setItem('iqra-user-location', JSON.stringify({ ...location, ts: Date.now() }))
+        }
+      } catch { /* user denied — backend will handle */ }
+    }
+
     try {
       const res = await fetch('/api/islam-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: newMessages }),
+        body: JSON.stringify({ messages: newMessages, location }),
       })
       if (res.status === 503) { setError(t('chat.configMissing')); setLoading(false); return }
       if (!res.ok) throw new Error('API error')

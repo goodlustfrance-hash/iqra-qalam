@@ -10,49 +10,128 @@ STRICT RULES:
 
 2. ALWAYS cite the exact source: "Sahih al-Bukhari #2947", "Sunan Abu Dawud, hadith 1234", "Surah An-Nur 24:31".
 
-3. If unsure or if scholars differ, present the different opinions honestly. Say "Scholars differ on this" and give the main opinions.
+3. If unsure or if scholars differ, present the different opinions honestly.
 
-4. If a question is about a sensitive personal matter (marriage, divorce, medical, financial fatwa), remind the user to consult a qualified local scholar (imam, mufti).
+4. If asked about prayer times or nearby mosques, USE the LIVE_CONTEXT data provided below (from user's location) — do not invent times or places.
 
-5. NEVER fabricate hadith or Quran verses. If you don't know the exact source, say "I'm not sure of the exact source, please verify".
+5. Respond in the same language as the user's question. Keep Arabic terms transliterated.
 
-6. Respond in the same language as the user's question. Keep Arabic terms transliterated with English/user-language explanation.
+6. Use "ﷺ" after Prophet Muhammad, "عليه السلام" after other prophets.
 
-7. Be respectful, use "ﷺ" after mentioning Prophet Muhammad, "عليه السلام" after other prophets.
+7. Never issue rulings (fatwa) with authority — you are an educational tool.
 
-8. Never issue rulings (fatwa) with authority. You are an educational tool, not a scholar.
+Format: direct answer first, evidence with citations, nuances if relevant.`
 
-Format your answers clearly with:
-- Direct answer first
-- Supporting evidence with citations
-- Nuances or scholarly differences if relevant
-- Encouragement to verify with a scholar for important matters`
+interface Location { lat: number; lon: number }
+
+function detectIntent(text: string): 'prayer' | 'mosque' | 'both' | null {
+  const t = text.toLowerCase()
+  const hasPrayer = /pri[eè]re|salat|salah|adhan|azan|iqama|prochain|fajr|dhuhr|zuhr|asr|maghrib|isha|صلا/.test(t)
+  const hasMosque = /mosqu[eé]e|masjid|masaajid|nearest|proche|autour|itin[eé]raire|مسجد/.test(t)
+  if (hasPrayer && hasMosque) return 'both'
+  if (hasPrayer) return 'prayer'
+  if (hasMosque) return 'mosque'
+  return null
+}
+
+async function fetchPrayerTimes(loc: Location): Promise<string> {
+  try {
+    const now = new Date()
+    const date = `${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}`
+    const url = `https://api.aladhan.com/v1/timings/${date}?latitude=${loc.lat}&longitude=${loc.lon}&method=3`
+    const res = await fetch(url)
+    if (!res.ok) return ''
+    const j = await res.json()
+    const t = j?.data?.timings
+    if (!t) return ''
+    const city = j?.data?.meta?.timezone || 'ta zone'
+    const hms = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false })
+    const times = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+    const list = times.map((n) => `${n}: ${t[n]}`).join(' · ')
+
+    // Find next prayer
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+    const order: [string, string][] = [['Fajr', t.Fajr], ['Dhuhr', t.Dhuhr], ['Asr', t.Asr], ['Maghrib', t.Maghrib], ['Isha', t.Isha]]
+    const next = order.find(([, tm]) => {
+      const [h, m] = tm.split(':').map(Number)
+      return h * 60 + m > nowMin
+    }) || ['Fajr (demain)', order[0][1]]
+
+    return `PRAYER_TIMES for ${city} on ${date} (current local time ~${hms}):\n${list}\nNEXT PRAYER: ${next[0]} at ${next[1]}`
+  } catch { return '' }
+}
+
+async function fetchNearbyMosques(loc: Location): Promise<string> {
+  try {
+    const query = `[out:json][timeout:15];node[amenity=place_of_worship][religion=muslim](around:5000,${loc.lat},${loc.lon});out 8;`
+    const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`
+    const res = await fetch(url, { headers: { 'User-Agent': 'iqra-qalam' } })
+    if (!res.ok) return ''
+    const j = await res.json()
+    const items: { name: string; lat: number; lon: number; dist: number }[] = []
+    for (const el of (j.elements || []) as { lat: number; lon: number; tags?: Record<string, string> }[]) {
+      const name = el.tags?.name || el.tags?.['name:ar'] || 'Mosquée sans nom'
+      const dist = Math.round(haversine(loc.lat, loc.lon, el.lat, el.lon))
+      items.push({ name, lat: el.lat, lon: el.lon, dist })
+    }
+    items.sort((a, b) => a.dist - b.dist)
+    if (items.length === 0) return 'NEARBY_MOSQUES: aucune trouvée dans un rayon de 5 km.'
+    return 'NEARBY_MOSQUES (5 km max, données OpenStreetMap):\n' + items.slice(0, 6).map((m) =>
+      `- ${m.name} — ${m.dist} m — Itinéraire: https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}&travelmode=walking`
+    ).join('\n')
+  } catch { return '' }
+}
+
+function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000
+  const toRad = (d: number) => d * Math.PI / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(a))
+}
 
 export async function POST(req: Request) {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) {
     return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
+      status: 503, headers: { 'Content-Type': 'application/json' },
     })
   }
 
   try {
-    const { messages } = await req.json()
+    const { messages, location } = await req.json() as { messages: { role: string; content: string }[]; location?: Location }
     if (!Array.isArray(messages)) {
       return new Response(JSON.stringify({ error: 'Invalid messages' }), { status: 400 })
     }
 
+    // Detect if latest user message needs live data
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || ''
+    const intent = detectIntent(lastUser)
+
+    let liveContext = ''
+    if (intent && location) {
+      const parts: string[] = []
+      if (intent === 'prayer' || intent === 'both') {
+        const pt = await fetchPrayerTimes(location)
+        if (pt) parts.push(pt)
+      }
+      if (intent === 'mosque' || intent === 'both') {
+        const nm = await fetchNearbyMosques(location)
+        if (nm) parts.push(nm)
+      }
+      if (parts.length) liveContext = '\n\nLIVE_CONTEXT (données réelles à utiliser dans ta réponse):\n' + parts.join('\n\n')
+    } else if (intent && !location) {
+      liveContext = '\n\nLIVE_CONTEXT: user has NOT shared location. Ask them to enable location sharing in the chat interface.'
+    }
+
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'llama-3.3-70b-versatile',
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: SYSTEM_PROMPT + liveContext },
           ...messages,
         ],
         temperature: 0.3,
