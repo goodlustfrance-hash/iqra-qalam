@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { AuthProvider } from '@/components/AuthProvider'
 import { I18nProvider } from '@/lib/i18n/context'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
+import { FloatingChat } from '@/components/FloatingChat'
 import { Footer } from '@/components/Footer'
 import type { Lang } from '@/lib/i18n/translations'
 import './globals.css'
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </AuthProvider>
         </I18nProvider>
         <ServiceWorkerRegister />
+        <FloatingChat />
       </body>
     </html>
   )
