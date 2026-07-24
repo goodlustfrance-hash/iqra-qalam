@@ -69,11 +69,27 @@ export function isRecognitionSupported(): boolean {
   return !!(w.SpeechRecognition || w.webkitSpeechRecognition)
 }
 
+interface RecResult {
+  isFinal: boolean
+  length: number
+  [index: number]: { transcript: string; confidence: number }
+}
+
+interface RecResultList {
+  length: number
+  [index: number]: RecResult
+}
+
+export interface RecEvent {
+  results: RecResultList
+  resultIndex: number
+}
+
 interface RecognitionInstance {
   start: () => void
   stop: () => void
   abort: () => void
-  onresult: ((e: { results: { 0: { 0: { transcript: string } }; isFinal: boolean }[] & { length: number } }) => void) | null
+  onresult: ((e: RecEvent) => void) | null
   onend: (() => void) | null
   onerror: ((e: { error: string }) => void) | null
   continuous: boolean
