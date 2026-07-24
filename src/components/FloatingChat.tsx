@@ -80,8 +80,8 @@ export function FloatingChat() {
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
             <defs>
-              <path id="ai-arc-top" d="M 13,60 A 47,47 0 0,1 107,60" />
-              <path id="ai-arc-bottom" d="M 13,60 A 47,47 0 0,0 107,60" />
+              <path id="ai-arc-top" d="M 17,60 A 43,43 0 0,1 103,60" />
+              <path id="ai-arc-bottom" d="M 17,60 A 43,43 0 0,0 103,60" />
               <radialGradient id="ai-ring" cx="50%" cy="30%" r="80%">
                 <stop offset="0%" stopColor="#134e4a" />
                 <stop offset="60%" stopColor="#0f3d3a" />
@@ -102,10 +102,16 @@ export function FloatingChat() {
 
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="9.5" fontWeight="800" letterSpacing="2.2" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle">
-              <textPath href="#ai-arc-top" startOffset="50%">AI MUSLIM</textPath>
+            <text fill="#f2c14e" fontSize="10" fontWeight="800" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle">
+              <textPath href="#ai-arc-top" startOffset="50%" textLength="115" lengthAdjust="spacing">AI MUSLIM</textPath>
             </text>
-            <text fill="#f2c14e" fontSize="9.5" fontWeight="800" letterSpacing="2.2" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" dangerouslySetInnerHTML={{ __html: '<textPath href="#ai-arc-bottom" side="right" startOffset="50%">AI CHAT</textPath>' }} />
+            <text fill="#f2c14e" fontSize="10" fontWeight="800" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" dangerouslySetInnerHTML={{ __html: '<textPath href="#ai-arc-bottom" side="right" startOffset="50%" textLength="115" lengthAdjust="spacing">AI CHAT</textPath>' }} />
+
+            {/* Étoiles 5 branches séparatrices à 9h et 3h */}
+            <g fill="#f2c14e" stroke="#8a6300" strokeWidth="0.3">
+              <polygon points="17,54.5 18.2,58.4 22.3,58.4 19,60.9 20.2,64.8 17,62.5 13.8,64.8 15,60.9 11.7,58.4 15.8,58.4" />
+              <polygon points="103,54.5 104.2,58.4 108.3,58.4 105,60.9 106.2,64.8 103,62.5 99.8,64.8 101,60.9 97.7,58.4 101.8,58.4" />
+            </g>
 
             <circle cx="60" cy="60" r="32" fill="url(#ai-green)" stroke="#f2c14e" strokeWidth="0.9" />
             <ellipse cx="52" cy="48" rx="13" ry="5" fill="url(#ai-shine)" opacity="0.65" />

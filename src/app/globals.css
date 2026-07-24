@@ -17,30 +17,45 @@ body {
   position: relative;
 }
 
-/* Mosaïque 3D — vraies étoiles islamiques 8 branches (Khatam) avec relief embossé */
+/* Mosaïque 3D — image PNG fournie + relief lumineux */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
+  background-image: url('/mosaic-3d.jpg');
+  background-size: 500px 500px;
+  background-repeat: repeat;
+  opacity: 0.18;
+  filter: sepia(1) saturate(1.8) hue-rotate(-15deg) brightness(1.4);
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: overlay;
+}
+
+.dark body::before {
+  opacity: 0.32;
+  filter: sepia(1) saturate(2.2) hue-rotate(-10deg) brightness(1.25);
+  mix-blend-mode: soft-light;
+}
+
+/* Relief lumineux au-dessus du motif */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
   background:
-    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.1), transparent 65%),
-    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.07), transparent 65%),
-    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.08), transparent 70%),
-    url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.7' opacity='0.4'%3E%3Crect x='27' y='27' width='36' height='36' transform='translate(1.5,1.5) rotate(0 45 45)'/%3E%3Crect x='27' y='27' width='36' height='36' transform='translate(1.5,1.5) rotate(45 45 45)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(0 0 0)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(45 0 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(0 90 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(45 90 0)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(0 0 90)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(45 0 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(0 90 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(45 90 90)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='0.7' opacity='0.55'%3E%3Crect x='27' y='27' width='36' height='36' transform='rotate(0 45 45)'/%3E%3Crect x='27' y='27' width='36' height='36' transform='rotate(45 45 45)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='rotate(0 0 0)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='rotate(45 0 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='rotate(0 90 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='rotate(45 90 0)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='rotate(0 0 90)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='rotate(45 0 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='rotate(0 90 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='rotate(45 90 90)'/%3E%3Ccircle cx='45' cy='45' r='2' fill='%23d4af37' fill-opacity='0.5'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: auto, auto, auto, 90px 90px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.08), transparent 65%),
+    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.06), transparent 65%),
+    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.07), transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
 
-.dark body::before {
+.dark body::after {
   background:
-    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.15), transparent 65%),
-    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.1), transparent 65%),
-    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.1), transparent 70%),
-    url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.8' opacity='0.6'%3E%3Crect x='27' y='27' width='36' height='36' transform='translate(1.5,1.5) rotate(0 45 45)'/%3E%3Crect x='27' y='27' width='36' height='36' transform='translate(1.5,1.5) rotate(45 45 45)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(0 0 0)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(45 0 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(0 90 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='translate(1.5,1.5) rotate(45 90 0)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(0 0 90)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(45 0 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(0 90 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='translate(1.5,1.5) rotate(45 90 90)'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f2c14e' stroke-width='0.7' opacity='0.7'%3E%3Crect x='27' y='27' width='36' height='36' transform='rotate(0 45 45)'/%3E%3Crect x='27' y='27' width='36' height='36' transform='rotate(45 45 45)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='rotate(0 0 0)'/%3E%3Crect x='-18' y='-18' width='36' height='36' transform='rotate(45 0 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='rotate(0 90 0)'/%3E%3Crect x='72' y='-18' width='36' height='36' transform='rotate(45 90 0)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='rotate(0 0 90)'/%3E%3Crect x='-18' y='72' width='36' height='36' transform='rotate(45 0 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='rotate(0 90 90)'/%3E%3Crect x='72' y='72' width='36' height='36' transform='rotate(45 90 90)'/%3E%3Ccircle cx='45' cy='45' r='2' fill='%23f2c14e' fill-opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: auto, auto, auto, 90px 90px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    radial-gradient(ellipse 1000px 800px at 12% 15%, rgba(212,175,55,0.12), transparent 65%),
+    radial-gradient(ellipse 800px 600px at 88% 25%, rgba(34,197,94,0.09), transparent 65%),
+    radial-gradient(ellipse 900px 700px at 50% 100%, rgba(212,175,55,0.10), transparent 70%);
 }
 
 /* Le contenu passe au-dessus du fond */
