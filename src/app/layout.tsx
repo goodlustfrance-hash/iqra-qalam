@@ -70,9 +70,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
             <Footer />
           </AuthProvider>
+          <FloatingChat />
         </I18nProvider>
         <ServiceWorkerRegister />
-        <FloatingChat />
       </body>
     </html>
   )
