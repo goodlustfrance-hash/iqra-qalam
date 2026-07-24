@@ -80,7 +80,7 @@ export function FloatingChat() {
         >
           <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
             <defs>
-              <path id="ai-arc-top" d="M 14,60 A 46,46 0 0,1 106,60" />
+              <path id="ai-arc-top" d="M 18,60 A 42,42 0 0,1 102,60" />
               <radialGradient id="ai-ring" cx="50%" cy="30%" r="80%">
                 <stop offset="0%" stopColor="#134e4a" />
                 <stop offset="60%" stopColor="#0f3d3a" />
@@ -101,9 +101,14 @@ export function FloatingChat() {
 
             <circle cx="60" cy="60" r="58" fill="url(#ai-ring)" stroke="#f2c14e" strokeWidth="1.2" />
 
-            <text fill="#f2c14e" fontSize="14" fontWeight="900" letterSpacing="3" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }}>
+            <text fill="#f2c14e" fontSize="15" fontWeight="900" letterSpacing="3.2" fontFamily="ui-sans-serif, system-ui, sans-serif" textAnchor="middle" style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.55))' }}>
               <textPath href="#ai-arc-top" startOffset="50%">AI MUSLIM</textPath>
             </text>
+
+            {/* Étoile 5 branches en bas pour équilibre */}
+            <g fill="#f2c14e" stroke="#8a6300" strokeWidth="0.4" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.45))' }}>
+              <polygon points="60,98 61.8,103.5 67.7,103.5 62.9,106.9 64.7,112.4 60,109 55.3,112.4 57.1,106.9 52.3,103.5 58.2,103.5" />
+            </g>
 
             <circle cx="60" cy="60" r="32" fill="url(#ai-green)" stroke="#f2c14e" strokeWidth="0.9" />
             <ellipse cx="52" cy="48" rx="13" ry="5" fill="url(#ai-shine)" opacity="0.65" />
