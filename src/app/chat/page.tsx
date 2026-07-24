@@ -3,11 +3,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { Header } from '@/components/Header'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
-import {
-  WELCOME_PHRASES, speakText, stopSpeaking,
-  isMuted as getMuted, setMuted as saveMuted,
-  isRecognitionSupported, createRecognition,
-} from '@/lib/chat-voice'
+import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -24,34 +20,14 @@ export default function ChatPage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [muted, setMuted] = useState(false)
   const [recording, setRecording] = useState(false)
   const [recSupported, setRecSupported] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const recRef = useRef<ReturnType<typeof createRecognition>>(null)
 
-  useEffect(() => { setMuted(getMuted()) }, [])
   useEffect(() => { setRecSupported(isRecognitionSupported()) }, [])
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages])
-
-  useEffect(() => {
-    if (muted) return
-    if (typeof window === 'undefined') return
-    const key = 'iqra-chat-welcomed'
-    if (sessionStorage.getItem(key) === '1') return
-    const phrase = WELCOME_PHRASES[lang] || WELCOME_PHRASES.fr
-    speakText(phrase.text, phrase.lang)
-    sessionStorage.setItem(key, '1')
-  }, [muted, lang])
-
-  useEffect(() => () => { stopSpeaking(); recRef.current?.abort() }, [])
-
-  const toggleMute = () => {
-    const next = !muted
-    setMuted(next)
-    saveMuted(next)
-    if (next) stopSpeaking()
-  }
+  useEffect(() => () => { recRef.current?.abort() }, [])
 
   const startRecording = useCallback(() => {
     if (recording) { recRef.current?.stop(); return }
@@ -108,18 +84,6 @@ export default function ChatPage() {
             <h1 className="text-2xl font-bold text-primary-900 dark:text-parchment-50">{t('chat.title')}</h1>
             <p className="text-sm text-primary-600 dark:text-parchment-200">{t('chat.subtitle')}</p>
           </div>
-          <button
-            onClick={toggleMute}
-            className="ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-parchment-100 text-primary-700 hover:bg-parchment-200 dark:bg-primary-800 dark:text-gold-300 dark:hover:bg-primary-700"
-            aria-label={muted ? t('chat.unmute') : t('chat.mute')}
-            title={muted ? t('chat.unmute') : t('chat.mute')}
-          >
-            {muted ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45a4.6 4.6 0 0 0 .05-.63zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" /></svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" /></svg>
-            )}
-          </button>
         </div>
 
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">
@@ -128,9 +92,14 @@ export default function ChatPage() {
 
         <div ref={scrollRef} className="mb-4 flex-1 space-y-4 overflow-y-auto rounded-xl border border-parchment-200 bg-white/60 p-4 dark:border-primary-800 dark:bg-primary-900/50">
           {messages.length === 0 && (
-            <p className="mt-16 text-center text-sm text-primary-500 dark:text-parchment-300">
-              💬 {t('chat.subtitle')}
-            </p>
+            <div className="mt-12 text-center">
+              <p className="mb-3 font-display text-xl italic text-gold-700 dark:text-gold-300">
+                As-salamu alaykum wa rahmatullahi wa barakatuh
+              </p>
+              <p className="text-sm text-primary-500 dark:text-parchment-300">
+                💬 {t('chat.subtitle')}
+              </p>
+            </div>
           )}
           {messages.map((m, i) => (
             <div key={i} className={cn(

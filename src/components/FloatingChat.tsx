@@ -3,11 +3,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { usePathname } from 'next/navigation'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
-import {
-  WELCOME_PHRASES, speakText, stopSpeaking,
-  isMuted as getMuted, setMuted as saveMuted,
-  isRecognitionSupported, createRecognition,
-} from '@/lib/chat-voice'
+import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
 
 interface Message { role: 'user' | 'assistant'; content: string }
 
@@ -26,46 +22,17 @@ export function FloatingChat() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [muted, setMuted] = useState(false)
   const [recording, setRecording] = useState(false)
   const [recSupported, setRecSupported] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const recRef = useRef<ReturnType<typeof createRecognition>>(null)
 
-  useEffect(() => { setMuted(getMuted()) }, [])
   useEffect(() => { setRecSupported(isRecognitionSupported()) }, [])
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages])
-
-  useEffect(() => {
-    if (!open) return
-    if (muted) return
-    if (typeof window === 'undefined') return
-    const key = 'iqra-chat-welcomed'
-    if (sessionStorage.getItem(key) === '1') return
-    const phrase = WELCOME_PHRASES[lang] || WELCOME_PHRASES.fr
-    speakText(phrase.text, phrase.lang)
-    sessionStorage.setItem(key, '1')
-  }, [open, muted, lang])
-
-  useEffect(() => {
-    return () => {
-      stopSpeaking()
-      recRef.current?.abort()
-    }
-  }, [])
-
-  const toggleMute = () => {
-    const next = !muted
-    setMuted(next)
-    saveMuted(next)
-    if (next) stopSpeaking()
-  }
+  useEffect(() => () => { recRef.current?.abort() }, [])
 
   const startRecording = useCallback(() => {
-    if (recording) {
-      recRef.current?.stop()
-      return
-    }
+    if (recording) { recRef.current?.stop(); return }
     const langMap: Record<string, string> = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', id: 'id-ID', zh: 'zh-CN' }
     const rec = createRecognition(langMap[lang] || 'fr-FR')
     if (!rec) return
@@ -82,13 +49,7 @@ export function FloatingChat() {
     }
     rec.onend = () => { setRecording(false); recRef.current = null }
     rec.onerror = () => { setRecording(false); recRef.current = null }
-    try {
-      rec.start()
-      setRecording(true)
-      setInput('')
-    } catch {
-      setRecording(false)
-    }
+    try { rec.start(); setRecording(true); setInput('') } catch { setRecording(false) }
   }, [lang, recording])
 
   const send = async () => {
@@ -110,11 +71,7 @@ export function FloatingChat() {
       if (!res.ok) throw new Error('API error')
       const data = await res.json()
       setMessages((m) => [...m, { role: 'assistant', content: data.reply }])
-    } catch {
-      setError(t('chat.error'))
-    } finally {
-      setLoading(false)
-    }
+    } catch { setError(t('chat.error')) } finally { setLoading(false) }
   }
 
   if (pathname === '/chat') return null
@@ -149,23 +106,9 @@ export function FloatingChat() {
                 <p className="text-[10px] opacity-80">Coran & Sunna authentique</p>
               </div>
             </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={toggleMute}
-                className="rounded-full p-1.5 hover:bg-white/20 dark:hover:bg-black/10"
-                aria-label={muted ? t('chat.unmute') : t('chat.mute')}
-                title={muted ? t('chat.unmute') : t('chat.mute')}
-              >
-                {muted ? (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45a4.6 4.6 0 0 0 .05-.63zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" /></svg>
-                ) : (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" /></svg>
-                )}
-              </button>
-              <button onClick={() => setOpen(false)} className="rounded-full p-1.5 hover:bg-white/20 dark:hover:bg-black/10" aria-label="Fermer">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z" /></svg>
-              </button>
-            </div>
+            <button onClick={() => setOpen(false)} className="rounded-full p-1.5 hover:bg-white/20 dark:hover:bg-black/10" aria-label="Fermer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z" /></svg>
+            </button>
           </div>
 
           <div className="border-b border-amber-300 bg-amber-50 px-3 py-2 text-[10px] leading-tight text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100">
@@ -174,8 +117,11 @@ export function FloatingChat() {
 
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-parchment-50 p-4 dark:bg-primary-950">
             {messages.length === 0 && (
-              <div className="mt-8 text-center">
-                <div className="mb-2 flex justify-center text-primary-500 dark:text-gold-300"><CrescentStar size={40} /></div>
+              <div className="mt-6 text-center">
+                <div className="mb-3 flex justify-center text-primary-500 dark:text-gold-300"><CrescentStar size={40} /></div>
+                <p className="mb-2 font-display text-base italic leading-relaxed text-gold-700 dark:text-gold-300">
+                  As-salamu alaykum wa rahmatullahi wa barakatuh
+                </p>
                 <p className="text-sm text-primary-500 dark:text-parchment-300">{t('chat.subtitle')}</p>
               </div>
             )}
