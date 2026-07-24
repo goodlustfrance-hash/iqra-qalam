@@ -53,7 +53,7 @@ export default async function HomePage() {
       <Header />
       <main className="mx-auto flex max-w-4xl flex-col items-center px-6 py-20 text-center">
         <div className="logo-shimmer mb-6">
-           <img src="/logo.png" alt="Iqra & Qalam" className="logo-glow logo-no-reflection h-100 w-auto" />
+           <img src="/logo.png" alt="Iqra & Qalam" className="logo-glow logo-no-reflection h-80 w-auto" />
         </div>
         <p className="mb-10 max-w-xl text-lg text-primary-700 dark:text-parchment-300">{t.home.description}</p>
 
