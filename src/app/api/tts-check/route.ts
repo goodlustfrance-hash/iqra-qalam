@@ -14,27 +14,17 @@ export async function GET() {
     return new Response(JSON.stringify(report, null, 2), { headers: { 'Content-Type': 'application/json' } })
   }
 
-  // Test 1: Token endpoint
-  let token = ''
+  // Test 1: Token (informatif)
   try {
     const res = await fetch(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, {
       method: 'POST',
       headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Length': '0' },
     })
-    if (res.ok) {
-      token = await res.text()
-      report.tokenTest = `✅ Token OK (${token.length} chars)`
-    } else {
-      report.tokenTest = `❌ ${res.status}: ${(await res.text()).slice(0, 300)}`
-      return new Response(JSON.stringify(report, null, 2), { headers: { 'Content-Type': 'application/json' } })
-    }
-  } catch (e) {
-    report.tokenTest = `❌ ${(e as Error).message}`
-    return new Response(JSON.stringify(report, null, 2), { headers: { 'Content-Type': 'application/json' } })
-  }
+    report.tokenTest = res.ok ? `✅ Token OK (${(await res.text()).length} chars)` : `⚠️ ${res.status}`
+  } catch (e) { report.tokenTest = `⚠️ ${(e as Error).message}` }
 
-  // Test 2: Actual synthesis with Hamed
-  const testVoices = ['ar-SA-HamedNeural', 'ar-EG-ShakirNeural', 'ar-JO-TaimNeural']
+  // Test 2: Synthèse directe avec la clé (auth réelle utilisée par l'app)
+  const testVoices = ['ar-SA-HamedNeural', 'ar-EG-ShakirNeural']
   const results: Record<string, string> = {}
   for (const voice of testVoices) {
     const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-SA'><voice name='${voice}'>مرحبا</voice></speak>`
@@ -42,10 +32,10 @@ export async function GET() {
       const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Ocp-Apim-Subscription-Key': key,
           'Content-Type': 'application/ssml+xml',
           'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-          'User-Agent': 'iqra-qalam',
+          'User-Agent': 'iqra-qalam-app',
         },
         body: ssml,
       })
@@ -53,14 +43,15 @@ export async function GET() {
         const buf = await res.arrayBuffer()
         results[voice] = `✅ OK — ${buf.byteLength} bytes MP3`
       } else {
-        results[voice] = `❌ ${res.status} — ${(await res.text()).slice(0, 200)}`
+        const body = await res.text()
+        results[voice] = `❌ ${res.status} ${res.statusText} — ${body.slice(0, 300) || '(body vide)'}`
       }
     } catch (e) {
       results[voice] = `❌ ${(e as Error).message}`
     }
   }
   report.synthesisTests = results
-  report.testListenUrl = '/api/tts-test — visite cette URL pour ENTENDRE le résultat de Hamed directement'
+  report.testListenUrl = '/api/tts-test — visite pour ENTENDRE Hamed'
 
   return new Response(JSON.stringify(report, null, 2), { headers: { 'Content-Type': 'application/json' } })
 }

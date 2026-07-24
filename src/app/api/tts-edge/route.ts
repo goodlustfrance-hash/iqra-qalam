@@ -4,24 +4,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 15
 
-// ─── Azure Speech Services ─────────────────────────────────────────────
-// Token cache (10-min TTL, reused across warm invocations)
-let cachedToken: { token: string; expiresAt: number } | null = null
-
-async function getAzureToken(region: string, key: string): Promise<string> {
-  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
-    return cachedToken.token
-  }
-  const res = await fetch(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, {
-    method: 'POST',
-    headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Length': '0' },
-  })
-  if (!res.ok) throw new Error(`Azure token failed: ${res.status}`)
-  const token = await res.text()
-  cachedToken = { token, expiresAt: Date.now() + 9 * 60 * 1000 }
-  return token
-}
-
+// ─── Azure Speech Services (auth par clé directe, pas de token) ────────
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
@@ -32,7 +15,6 @@ async function azureTTS(text: string, voice: string): Promise<Response | null> {
   if (!region || !key) return null
 
   try {
-    const token = await getAzureToken(region, key)
     const ssml =
       `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-SA'>` +
       `<voice name='${voice}'>${escapeXml(text)}</voice>` +
@@ -41,18 +23,17 @@ async function azureTTS(text: string, voice: string): Promise<Response | null> {
     const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
+        'Ocp-Apim-Subscription-Key': key,
         'Content-Type': 'application/ssml+xml',
         'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-        'User-Agent': 'iqra-qalam',
+        'User-Agent': 'iqra-qalam-app',
       },
       body: ssml,
     })
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => '')
-      console.error(`[TTS] Azure failed ${res.status}: ${errBody.slice(0, 200)}`)
-      cachedToken = null // invalidate token on failure
+      console.error(`[TTS] Azure ${res.status}: ${errBody.slice(0, 300)}`)
       return null
     }
 
