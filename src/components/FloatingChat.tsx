@@ -4,15 +4,9 @@ import { usePathname } from 'next/navigation'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
+import { CrescentStar3D } from '@/components/CrescentStar3D'
 
 interface Message { role: 'user' | 'assistant'; content: string }
-
-const CrescentStar = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.28 15.52c-1.29 3.15-4.35 5.36-7.94 5.36-4.73 0-8.57-3.84-8.57-8.57 0-3.59 2.21-6.65 5.36-7.94-0.62 1.34-0.96 2.83-0.96 4.4 0 5.72 4.64 10.36 10.36 10.36 0.6 0 1.18-0.05 1.75-0.15z" />
-    <polygon points="18,3.5 18.9,5.8 21.3,5.8 19.4,7.3 20.1,9.6 18,8.2 15.9,9.6 16.6,7.3 14.7,5.8 17.1,5.8" />
-  </svg>
-)
 
 export function FloatingChat() {
   const { t, lang } = useT()
@@ -85,7 +79,7 @@ export function FloatingChat() {
           aria-label="AI MUSLIM"
         >
           <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-            <CrescentStar size={20} />
+            <CrescentStar3D size={20} />
             <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-green-500">
               <span className="h-2 w-2 animate-pulse rounded-full bg-green-300" />
             </span>
@@ -99,7 +93,7 @@ export function FloatingChat() {
           <div className="flex items-center justify-between bg-gradient-to-r from-primary-700 to-primary-900 px-4 py-3 text-white dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-                <CrescentStar size={22} />
+                <CrescentStar3D size={22} />
               </span>
               <div>
                 <p className="text-base font-bold tracking-wide leading-tight">AI MUSLIM</p>
@@ -118,7 +112,7 @@ export function FloatingChat() {
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-parchment-50 p-4 dark:bg-primary-950">
             {messages.length === 0 && (
               <div className="mt-6 text-center">
-                <div className="mb-3 flex justify-center text-primary-500 dark:text-gold-300"><CrescentStar size={40} /></div>
+                <div className="mb-3 flex justify-center text-primary-500 dark:text-gold-300"><CrescentStar3D size={40} /></div>
                 <p className="mb-2 font-display text-base italic leading-relaxed text-gold-700 dark:text-gold-300">
                   As-salamu alaykum wa rahmatullahi wa barakatuh
                 </p>

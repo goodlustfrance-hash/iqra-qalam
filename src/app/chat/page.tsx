@@ -4,15 +4,9 @@ import { Header } from '@/components/Header'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
 import { isRecognitionSupported, createRecognition } from '@/lib/chat-voice'
+import { CrescentStar3D } from '@/components/CrescentStar3D'
 
 interface Message { role: 'user' | 'assistant'; content: string }
-
-const CrescentStar = ({ size = 24 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.28 15.52c-1.29 3.15-4.35 5.36-7.94 5.36-4.73 0-8.57-3.84-8.57-8.57 0-3.59 2.21-6.65 5.36-7.94-0.62 1.34-0.96 2.83-0.96 4.4 0 5.72 4.64 10.36 10.36 10.36 0.6 0 1.18-0.05 1.75-0.15z" />
-    <polygon points="18,3.5 18.9,5.8 21.3,5.8 19.4,7.3 20.1,9.6 18,8.2 15.9,9.6 16.6,7.3 14.7,5.8 17.1,5.8" />
-  </svg>
-)
 
 export default function ChatPage() {
   const { t, lang } = useT()
@@ -78,7 +72,7 @@ export default function ChatPage() {
       <main className="mx-auto flex h-[calc(100vh-64px)] max-w-3xl flex-col px-6 py-6">
         <div className="mb-4 flex items-center justify-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-primary-900 text-white shadow-lg dark:from-gold-500 dark:to-gold-700 dark:text-primary-950">
-            <CrescentStar size={26} />
+            <CrescentStar3D size={26} />
           </span>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-primary-900 dark:text-parchment-50">{t('chat.title')}</h1>
