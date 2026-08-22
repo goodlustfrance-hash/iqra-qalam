@@ -128,6 +128,13 @@ interface Provider {
   url: string
   apiKey: string
   models: string[]
+  /**
+   * Budget de sortie. Il varie par fournisseur pour deux raisons opposées :
+   * Groq réserve max_tokens sur le quota tokens/minute (viser juste réduit les
+   * 429), tandis que Gemini 3 décompte ses tokens de réflexion de cette même
+   * enveloppe — à 2048 il tronquait 4 réponses sur 6 en pleine phrase.
+   */
+  maxTokens: number
 }
 
 function modelList(value: string | undefined, fallback: string): string[] {
@@ -141,24 +148,28 @@ function buildChain(): Provider[] {
       url: 'https://api.groq.com/openai/v1/chat/completions',
       apiKey: process.env.GROQ_API_KEY,
       models: modelList(process.env.GROQ_MODEL, 'openai/gpt-oss-120b,openai/gpt-oss-20b'),
+      maxTokens: 2048,
     },
     {
       name: 'gemini',
       url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       apiKey: process.env.GEMINI_API_KEY,
-      models: modelList(process.env.GEMINI_MODEL, 'gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite'),
+      models: modelList(process.env.GEMINI_MODEL, 'gemini-3.6-flash,gemini-3.5-flash-lite'),
+      maxTokens: 8192,
     },
     {
       name: 'openrouter',
       url: 'https://openrouter.ai/api/v1/chat/completions',
       apiKey: process.env.OPENROUTER_API_KEY,
       models: modelList(process.env.OPENROUTER_MODEL, 'meta-llama/llama-3.3-70b-instruct'),
+      maxTokens: 4096,
     },
     {
       name: 'cerebras',
       url: 'https://api.cerebras.ai/v1/chat/completions',
       apiKey: process.env.CEREBRAS_API_KEY,
       models: modelList(process.env.CEREBRAS_MODEL, 'llama-3.3-70b'),
+      maxTokens: 4096,
     },
   ]
   return candidates.filter((c): c is Provider => Boolean(c.apiKey))
@@ -182,10 +193,7 @@ async function callModel(
     model,
     messages,
     temperature: 0.3,
-    // Groq réserve max_tokens sur le quota de tokens/minute : viser au plus
-    // juste réduit les 429. 2048 couvre largement une réponse documentée,
-    // raisonnement compris.
-    max_tokens: 2048,
+    max_tokens: provider.maxTokens,
   }
   // gpt-oss raisonne avant de répondre : effort minimal (ce sont des réponses
   // documentaires, pas des énigmes) et raisonnement exclu de la réponse.
