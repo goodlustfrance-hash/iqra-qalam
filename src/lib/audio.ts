@@ -1,5 +1,22 @@
 const audioCache = new Map<string, string>()
+const prefetched = new Set<string>()
 let currentAudio: HTMLAudioElement | null = null
+
+/** URL de synthese — identique au prechargement, donc meme entree de cache. */
+function ttsUrl(text: string): string {
+  return `/api/tts-edge?v=hamed1&text=${encodeURIComponent(text)}`
+}
+
+/**
+ * Rechauffe le cache HTTP avant le clic. Appele au survol ou au premier
+ * contact du doigt, la requete part pendant que l'utilisateur appuie encore,
+ * au lieu de commencer seulement une fois le clic termine.
+ */
+export function prefetchArabic(text: string): void {
+  if (!text || text.length > 200 || prefetched.has(text)) return
+  prefetched.add(text)
+  fetch(ttsUrl(text)).catch(() => { prefetched.delete(text) })
+}
 
 /**
  * Joue le texte arabe avec la voix Hamed. La Promise se résout QUAND l'audio se TERMINE.
@@ -16,7 +33,7 @@ export async function speakArabic(text: string): Promise<void> {
   let src = audioCache.get(text)
   if (!src) {
     if (text.length <= 200) {
-      src = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(text)}`
+      src = ttsUrl(text)
     } else {
       try {
         const res = await fetch('/api/tts-edge', {

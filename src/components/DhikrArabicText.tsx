@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
-import { speakArabic } from '@/lib/audio'
+import { speakArabic, prefetchArabic } from '@/lib/audio'
 
 export function DhikrArabicText({ arabic }: { arabic: string }) {
   const [state, setState] = useState<{ idx: number; kind: 'loading' | 'playing' } | null>(null)
@@ -24,6 +24,8 @@ export function DhikrArabicText({ arabic }: { arabic: string }) {
           <button
             key={i}
             onClick={() => playWord(i)}
+            onPointerEnter={() => prefetchArabic(words[i])}
+            onTouchStart={() => prefetchArabic(words[i])}
             disabled={!!state}
             className={cn(
               'mx-1 rounded px-1.5 py-0.5 transition text-primary-900 dark:text-parchment-50 disabled:cursor-wait',

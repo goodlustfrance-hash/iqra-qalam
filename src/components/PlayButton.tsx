@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { speakArabic } from '@/lib/audio'
+import { speakArabic, prefetchArabic } from '@/lib/audio'
 
 interface Props {
   text: string
@@ -35,6 +35,11 @@ export function PlayButton({ text, size = 'md', className = '' }: Props) {
     <button
       type="button"
       onClick={onClick}
+      // Prechargement des l'intention : le survol (bureau) ou le premier
+      // contact du doigt (mobile) lance la synthese avant le clic.
+      onPointerEnter={() => prefetchArabic(text)}
+      onTouchStart={() => prefetchArabic(text)}
+      onFocus={() => prefetchArabic(text)}
       disabled={state !== 'idle'}
       aria-label="Écouter"
       className={`inline-flex items-center justify-center transition disabled:cursor-wait ${

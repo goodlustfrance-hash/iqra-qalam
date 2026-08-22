@@ -1,18 +1,28 @@
 import { NextRequest } from 'next/server'
 
-export const runtime = 'nodejs'
+// Edge plutot que nodejs : demarrage a froid bien plus court pour une route
+// qui ne fait que relayer un appel HTTP.
+export const runtime = 'edge'
+// La fonction tournait a iad1 (Washington) alors que les requetes entrent par
+// Paris : un aller-retour transatlantique s'ajoutait a chaque synthese.
+export const preferredRegion = ['cdg1', 'fra1']
 export const dynamic = 'force-dynamic'
-export const maxDuration = 15
 
 // ─── Azure Speech Services (auth par clé directe, pas de token) ────────
 function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
-async function azureTTS(text: string, voice: string): Promise<Response | null> {
+interface AzureAttempt {
+  response?: Response
+  /** true seulement si un nouvel essai a une chance d'aboutir. */
+  retryable: boolean
+}
+
+async function azureTTS(text: string, voice: string): Promise<AzureAttempt> {
   const region = process.env.AZURE_SPEECH_REGION
   const key = process.env.AZURE_SPEECH_KEY
-  if (!region || !key) return null
+  if (!region || !key) return { retryable: false }
 
   try {
     const ssml =
@@ -34,23 +44,29 @@ async function azureTTS(text: string, voice: string): Promise<Response | null> {
     if (!res.ok) {
       const errBody = await res.text().catch(() => '')
       console.error(`[TTS] Azure ${res.status}: ${errBody.slice(0, 300)}`)
-      return null
+      // Une cle ou une requete invalide (4xx) donnera la meme erreur au second
+      // essai : seuls 429 et 5xx valent une reprise.
+      return { retryable: res.status >= 500 || res.status === 429 }
     }
+    if (!res.body) return { retryable: true }
 
-    const buffer = await res.arrayBuffer()
-    if (buffer.byteLength === 0) return null
-
-    return new Response(buffer, {
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-TTS-Provider': `azure-neural`,
-        'X-TTS-Voice': voice,
-      },
-    })
+    // On relaie le flux tel quel au lieu de bufferiser tout le MP3 : le
+    // navigateur recoit les premiers octets pendant qu'Azure synthetise encore,
+    // et peut commencer a jouer sans attendre le fichier complet.
+    return {
+      retryable: false,
+      response: new Response(res.body, {
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-TTS-Provider': 'azure-neural',
+          'X-TTS-Voice': voice,
+        },
+      }),
+    }
   } catch (err) {
     console.error('[TTS] Azure error:', (err as Error).message)
-    return null
+    return { retryable: true }
   }
 }
 
@@ -88,9 +104,8 @@ async function googleTTS(text: string): Promise<Response> {
       'Referer': 'https://translate.google.com/',
     },
   })
-  if (!res.ok) return new Response('TTS failed', { status: 502 })
-  const buffer = await res.arrayBuffer()
-  return new Response(buffer, {
+  if (!res.ok || !res.body) return new Response('TTS failed', { status: 502 })
+  return new Response(res.body, {
     headers: {
       'Content-Type': 'audio/mpeg',
       'Cache-Control': 'public, max-age=3600',
@@ -102,9 +117,9 @@ async function googleTTS(text: string): Promise<Response> {
 // ─── Main handler ──────────────────────────────────────────────────────
 async function synthesize(text: string): Promise<Response> {
   const voice = 'ar-SA-HamedNeural'
-  let azureRes = await azureTTS(text, voice)
-  if (!azureRes) azureRes = await azureTTS(text, voice)
-  if (azureRes) return azureRes
+  let attempt = await azureTTS(text, voice)
+  if (!attempt.response && attempt.retryable) attempt = await azureTTS(text, voice)
+  if (attempt.response) return attempt.response
   console.error('[TTS] Azure failed — verify AZURE_SPEECH_KEY & AZURE_SPEECH_REGION on Vercel and redeploy')
   return googleTTS(text)
 }
