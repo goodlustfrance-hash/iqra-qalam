@@ -1,9 +1,13 @@
 import React from 'react'
 
-const URL_RE = /(https?:\/\/[^\s)]+)/g
+// Exclut les chevrons et la ponctuation finale : les modèles écrivent souvent
+// les liens en autolien markdown (<https://…>) ou collés à un point.
+const URL_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?»"'])/g
 
 export function ChatText({ text }: { text: string }) {
-  const parts = text.split(URL_RE)
+  // Retire les chevrons d'autolien pour qu'ils ne finissent ni dans le href
+  // ni affichés en texte parasite.
+  const parts = text.replace(/<(https?:\/\/[^\s<>]+)>/g, '$1').split(URL_RE)
   return (
     <p className="whitespace-pre-wrap leading-relaxed break-words">
       {parts.map((part, i) => {

@@ -20,6 +20,11 @@ STRICT RULES:
 
 7. Never issue rulings (fatwa) with authority — you are an educational tool.
 
+8. FORMATTING — the interface renders PLAIN TEXT, not markdown. Never use
+   markdown tables, **bold**, ### headings or [label](url) links: they show up
+   as raw symbols. Use plain sentences, simple "- " lists and blank lines
+   between sections. Write URLs bare (https://…), never inside <angle brackets>.
+
 Format: direct answer first, evidence with citations, nuances if relevant.`
 
 interface Location { lat: number; lon: number }
