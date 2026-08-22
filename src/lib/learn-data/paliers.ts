@@ -1,5 +1,7 @@
 import { ARABIC_ALPHABET, type Letter } from '@/lib/arabic-alphabet'
-import { SURAH_IKHLAS, type LessonAyah } from '@/lib/learn-data/surah-ikhlas'
+import { ayahKey, type LessonAyah } from '@/lib/learn-data/lesson-text'
+import { SURAH_IKHLAS } from '@/lib/learn-data/surah-ikhlas'
+import { SURAH_FATIHA } from '@/lib/learn-data/surah-fatiha'
 
 /**
  * Progression par paliers de déverrouillage.
@@ -13,7 +15,7 @@ import { SURAH_IKHLAS, type LessonAyah } from '@/lib/learn-data/surah-ikhlas'
  * les seuls signes déjà acquis — jamais une syllabe artificielle.
  */
 
-export type Haraka = 'fatha' | 'kasra' | 'damma' | 'sukun' | 'shadda' | 'tanwin'
+export type Haraka = 'fatha' | 'kasra' | 'damma' | 'sukun' | 'shadda' | 'tanwin' | 'alifSuscrit'
 
 export interface Palier {
   id: number
@@ -23,8 +25,12 @@ export interface Palier {
   /** Signes INTRODUITS à ce palier. Les précédents restent acquis. */
   glyphs: string[]
   harakat: Haraka[]
-  /** Versets à afficher. Ce qui est réellement lisible est CALCULÉ, pas déclaré. */
-  ayahs: number[]
+  /** Sourate travaillée à ce palier. */
+  surah: number
+  surahLabel: string
+  /** Clés « sourate:verset » à afficher. Ce qui est réellement lisible est
+   *  CALCULÉ à partir des signes acquis, jamais déclaré ici. */
+  ayahs: string[]
   /** Ce que l'apprenant doit retenir de ce palier. */
   takeaway: string
 }
@@ -37,6 +43,12 @@ const HAMZA_FORMS: Record<string, Pick<Letter, 'arabicName' | 'latinName' | 'sou
     sound: 'coup de glotte',
     frenchHint: "l'arrêt net entre les deux « a » de « là-haut »",
   },
+  'إ': {
+    arabicName: 'هَمْزَة',
+    latinName: 'Hamza sous alif',
+    sound: 'coup de glotte + i',
+    frenchHint: 'même arrêt de gorge, mais suivi du son « i »',
+  },
 }
 
 export const PALIERS: Palier[] = [
@@ -47,7 +59,9 @@ export const PALIERS: Palier[] = [
     subtitle: 'Quatre lettres, et le Nom se lit',
     glyphs: ['ا', 'ل', 'ه', 'و'],
     harakat: ['fatha', 'damma', 'sukun', 'shadda'],
-    ayahs: [1],
+    surah: 112,
+    surahLabel: 'Al-Ikhlâṣ',
+    ayahs: ['112:1'],
     takeaway: "Avec quatre lettres seulement, tu déchiffres déjà اللَّه. La shadda double la lettre qu'elle surmonte.",
   },
   {
@@ -57,7 +71,9 @@ export const PALIERS: Palier[] = [
     subtitle: 'Huit signes suffisent',
     glyphs: ['ق', 'ح', 'د', 'أ'],
     harakat: ['tanwin'],
-    ayahs: [1],
+    surah: 112,
+    surahLabel: 'Al-Ikhlâṣ',
+    ayahs: ['112:1'],
     takeaway: 'Tu viens de lire un verset du Coran en entier. Le tanwīn ٌ ajoute un son « -oun » à la fin du mot.',
   },
   {
@@ -67,7 +83,9 @@ export const PALIERS: Palier[] = [
     subtitle: 'Pourquoi on écrit al- mais on dit aṣ-',
     glyphs: ['ص', 'م'],
     harakat: [],
-    ayahs: [1, 2],
+    surah: 112,
+    surahLabel: 'Al-Ikhlâṣ',
+    ayahs: ['112:1', '112:2'],
     takeaway: "Devant une lettre solaire comme ص, le ل de l'article الـ s'écrit mais ne se prononce pas : الصَّمَدُ se lit aṣ-ṣamadu.",
   },
   {
@@ -76,10 +94,64 @@ export const PALIERS: Palier[] = [
     title: 'La sourate entière',
     subtitle: '14 signes sur 28',
     glyphs: ['ي', 'ك', 'ف', 'ن'],
-    harakat: [],
-    ayahs: [1, 2, 3, 4],
-    takeaway: 'Tu lis Al-Ikhlâṣ intégralement avec la moitié de l\'alphabet. Les 14 lettres restantes sont les plus rares.',
+    // La kasra apparaît ici pour la première fois, dans يَلِدْ.
+    harakat: ['kasra'],
+    surah: 112,
+    surahLabel: 'Al-Ikhlâṣ',
+    ayahs: ['112:1', '112:2', '112:3', '112:4'],
+    takeaway: "Tu lis Al-Ikhlâṣ intégralement avec la moitié de l'alphabet. La kasra ِ se place SOUS la lettre et donne le son « i ».",
   },
+  {
+    id: 5,
+    slug: 'basmala',
+    title: 'La Basmala',
+    subtitle: "Trois lettres, et trois versets d'Al-Fâtiḥa",
+    glyphs: ['ب', 'س', 'ر'],
+    harakat: ['alifSuscrit'],
+    surah: 1,
+    surahLabel: 'Al-Fâtiḥa',
+    ayahs: ['1:1', '1:2', '1:3', '1:4'],
+    takeaway: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ — quatre kasras de suite en fin de mot : la préposition بِ, puis l'annexion, imposent ce cas à toute la chaîne.",
+  },
+  {
+    id: 6,
+    slug: 'louange-adoration',
+    title: "La louange et l'adoration",
+    subtitle: "Le ʿayn ouvre la moitié de la sourate",
+    glyphs: ['ع', 'ت', 'إ'],
+    harakat: [],
+    surah: 1,
+    surahLabel: 'Al-Fâtiḥa',
+    ayahs: ['1:1', '1:2', '1:3', '1:4', '1:5'],
+    takeaway: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ. Le ع est le son le plus difficile pour un francophone : il vient du fond de la gorge, il ne s'écrit avec aucune lettre française.",
+  },
+  {
+    id: 7,
+    slug: 'fatiha-complete',
+    title: 'Al-Fâtiḥa en entier',
+    subtitle: '22 lettres sur 28',
+    glyphs: ['ط', 'ذ', 'غ', 'ض'],
+    harakat: [],
+    surah: 1,
+    surahLabel: 'Al-Fâtiḥa',
+    ayahs: ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7'],
+    takeaway: "Tu lis la sourate que tu récites à chaque prière. Il ne reste que six lettres à découvrir : ث ج خ ز ش ظ — les plus rares du Coran.",
+  },
+]
+
+/** Tous les versets support, indexés par clé « sourate:verset ». */
+const AYAH_REGISTRY: Record<string, LessonAyah> = Object.fromEntries(
+  [...SURAH_IKHLAS, ...SURAH_FATIHA].map((a) => [ayahKey(a.surah, a.ayah), a])
+)
+
+export function getAyahByKey(key: string): LessonAyah | undefined {
+  return AYAH_REGISTRY[key]
+}
+
+/** Les sourates travaillées, dans l'ordre où les paliers les abordent. */
+export const LESSON_SURAHS: { surah: number; label: string; ayahs: LessonAyah[] }[] = [
+  { surah: 112, label: 'Al-Ikhlâṣ', ayahs: SURAH_IKHLAS },
+  { surah: 1, label: 'Al-Fâtiḥa', ayahs: SURAH_FATIHA },
 ]
 
 // ── Décodage des signes ──────────────────────────────────────────────────
@@ -155,9 +227,11 @@ export interface AyahReadability {
   fullyReadable: boolean
 }
 
-export function readabilityAt(palierId: number): AyahReadability[] {
+export function readabilityAt(palierId: number, surah: number): AyahReadability[] {
   const acquired = acquiredGlyphs(palierId)
-  return SURAH_IKHLAS.map((ayah) => {
+  const entry = LESSON_SURAHS.find((s) => s.surah === surah)
+  if (!entry) return []
+  return entry.ayahs.map((ayah) => {
     const readable = ayah.words.filter((w) => isWordReadable(w.arabic, acquired)).length
     return {
       ayah,
@@ -168,12 +242,21 @@ export function readabilityAt(palierId: number): AyahReadability[] {
   })
 }
 
-/** Part de la sourate lisible à la fin d'un palier, en pourcentage de mots. */
-export function surahProgress(palierId: number): number {
-  const rows = readabilityAt(palierId)
+/** Part d'une sourate lisible à la fin d'un palier, en pourcentage de mots. */
+export function surahProgress(palierId: number, surah: number): number {
+  const rows = readabilityAt(palierId, surah)
+  if (rows.length === 0) return 0
   const readable = rows.reduce((n, r) => n + r.readableWords, 0)
   const total = rows.reduce((n, r) => n + r.totalWords, 0)
   return Math.round((readable / total) * 100)
+}
+
+/**
+ * Dernier palier consacré à une sourate. Sert à savoir, sur la page de liste,
+ * si une sourate est encore à venir ou déjà terminée.
+ */
+export function lastPalierOf(surah: number): number {
+  return PALIERS.filter((p) => p.surah === surah).reduce((m, p) => Math.max(m, p.id), 0)
 }
 
 export interface GlyphInfo {
@@ -214,4 +297,5 @@ export const HARAKA_LABELS: Record<Haraka, { sign: string; name: string; hint: s
   sukun:  { sign: 'ْ',  name: 'sukūn',  hint: 'aucune voyelle : on enchaîne directement' },
   shadda: { sign: 'ّ',  name: 'shadda', hint: 'la lettre est doublée' },
   tanwin: { sign: 'ٌ',  name: 'tanwīn', hint: 'ajoute un « -oun » à la fin du mot' },
+  alifSuscrit: { sign: 'ٰ', name: 'alif suscrit', hint: 'un alif écrit en petit : il allonge en « ā », comme dans الرَّحْمَٰن' },
 }

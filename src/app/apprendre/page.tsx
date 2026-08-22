@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { useLearningStore } from '@/store/learning-store'
 import { usePaliersStore, highestCompleted } from '@/store/paliers-store'
-import { PALIERS, surahProgress } from '@/lib/learn-data/paliers'
+import { PALIERS } from '@/lib/learn-data/paliers'
 import { ARABIC_ALPHABET } from '@/lib/arabic-alphabet'
 import { useT } from '@/lib/i18n/context'
 
@@ -15,8 +15,10 @@ export default function ApprendrePage() {
   const learnedLetters = useLearningStore((s) => s.learnedLetters)
   const bestQuizScore = useLearningStore((s) => s.bestQuizScore)
 
+  // Deux sourates sont désormais couvertes : la progression se compte en
+  // paliers validés, pas en pourcentage d'une sourate unique.
   const paliersDone = highestCompleted(usePaliersStore((s) => s.completed))
-  const ikhlasPct = paliersDone === 0 ? 0 : surahProgress(paliersDone)
+  const paliersPct = Math.round((paliersDone / PALIERS.length) * 100)
 
   const alphabetPct = Math.round((learnedLetters.size / ARABIC_ALPHABET.length) * 100)
   const quizPct = Math.round((bestQuizScore / 10) * 100)
@@ -27,7 +29,7 @@ export default function ApprendrePage() {
       arabic: 'مُبْتَدِئ',
       color: 'from-emerald-500 to-emerald-700',
       levels: [
-        { href: '/apprendre/paliers', icon: '📖', title: 'Du Alif au Verset', desc: 'Lis la sourate Al-Ikhlâṣ en 4 paliers — 14 signes suffisent', progress: ikhlasPct, progressLabel: `${paliersDone}/${PALIERS.length} paliers · ${ikhlasPct}% de la sourate` },
+        { href: '/apprendre/paliers', icon: '📖', title: 'Du Alif au Verset', desc: 'Lis Al-Ikhlâṣ puis Al-Fâtiḥa — 22 lettres suffisent', progress: paliersPct, progressLabel: `${paliersDone}/${PALIERS.length} paliers validés` },
         { href: '/apprendre/alphabet', icon: '🔤', title: t('apprendreLevels.alphabet.title'), desc: t('apprendreLevels.alphabet.desc'), progress: alphabetPct, progressLabel: `${learnedLetters.size}/28 ${t('apprendre.learned')}` },
         { href: '/apprendre/quiz', icon: '🎯', title: t('apprendreLevels.quiz.title'), desc: t('apprendreLevels.quiz.desc'), progress: quizPct, progressLabel: `${t('apprendre.record')} : ${bestQuizScore}/10` },
         { href: '/apprendre/harakat', icon: '✨', title: t('apprendreLevels.harakat.title'), desc: t('apprendreLevels.harakat.desc'), progress: 0, progressLabel: t('apprendre.toDiscover') },

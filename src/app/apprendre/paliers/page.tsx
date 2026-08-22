@@ -1,9 +1,10 @@
 'use client'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
-import { PALIERS, surahProgress, acquiredGlyphs } from '@/lib/learn-data/paliers'
+import {
+  PALIERS, LESSON_SURAHS, surahProgress, acquiredGlyphs, lastPalierOf,
+} from '@/lib/learn-data/paliers'
 import { usePaliersStore, unlockedPalier, highestCompleted } from '@/store/paliers-store'
-import { SURAH_IKHLAS } from '@/lib/learn-data/surah-ikhlas'
 import { GatedAyah } from '@/components/GatedAyah'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +13,6 @@ export default function PaliersPage() {
   const done = highestCompleted(completed)
   const unlocked = unlockedPalier(completed)
   const acquired = acquiredGlyphs(done)
-  const pct = done === 0 ? 0 : surahProgress(done)
   const allDone = done >= PALIERS.length
 
   return (
@@ -26,41 +26,67 @@ export default function PaliersPage() {
           </h1>
           <p className="mx-auto max-w-xl text-primary-700 dark:text-parchment-200">
             Les lettres ne sont pas dans l&apos;ordre de l&apos;alphabet, mais dans celui qui
-            déverrouille le plus vite un texte réel. En quatre paliers, tu lis la
-            sourate Al-Ikhlâṣ en entier — avec 14 signes sur 28.
+            déverrouille le plus vite un texte réel. En sept paliers, tu lis
+            Al-Ikhlâṣ puis Al-Fâtiḥa — avec 22 lettres sur 28.
           </p>
         </div>
 
-        {/* Progression sur le texte lui-même, pas une barre abstraite */}
-        <div className="mb-8 rounded-xl border border-parchment-200 bg-white/60 p-5 dark:border-primary-800 dark:bg-primary-900/50">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-semibold text-primary-900 dark:text-parchment-50">
-              Sourate Al-Ikhlâṣ
-            </h2>
-            <span className="text-sm font-semibold text-gold-600 dark:text-gold-400">
-              {pct}% déchiffrable
-            </span>
-          </div>
-          <div className="mb-4 h-2 overflow-hidden rounded-full bg-parchment-200 dark:bg-primary-800">
-            <div
-              className="h-full bg-gold-500 transition-all duration-500"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <div className="flex flex-col gap-3">
-            {SURAH_IKHLAS.map((a) => (
-              <GatedAyah key={a.ayah} ayah={a} acquired={acquired} />
-            ))}
-          </div>
-          {done === 0 && (
-            <p className="mt-4 text-center text-sm text-primary-600 dark:text-parchment-300">
-              Tout est estompé pour l&apos;instant. Commence le palier 1 : quatre lettres
-              suffisent pour que <span className="font-arabic text-lg">اللَّهُ</span> s&apos;allume.
-            </p>
-          )}
-        </div>
+        {/* Une carte par sourate : la progression se lit sur le texte lui-même */}
+        {LESSON_SURAHS.map((s) => {
+          const pct = done === 0 ? 0 : surahProgress(done, s.surah)
+          const finalPalier = lastPalierOf(s.surah)
+          const started = PALIERS.some((p) => p.surah === s.surah && p.id <= unlocked)
 
-        <h2 className="mb-4 text-lg font-semibold text-primary-900 dark:text-parchment-50">
+          return (
+            <section
+              key={s.surah}
+              className={cn(
+                'mb-6 rounded-xl border p-5',
+                started
+                  ? 'border-parchment-200 bg-white/60 dark:border-primary-800 dark:bg-primary-900/50'
+                  : 'border-dashed border-parchment-200 bg-transparent opacity-70 dark:border-primary-800'
+              )}
+            >
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="font-semibold text-primary-900 dark:text-parchment-50">
+                  Sourate {s.label}
+                  <span className="ml-2 text-xs font-normal text-primary-500 dark:text-parchment-400">
+                    {s.ayahs.length} versets
+                  </span>
+                </h2>
+                <span className="text-sm font-semibold tabular-nums text-gold-600 dark:text-gold-400">
+                  {pct}% déchiffrable
+                </span>
+              </div>
+
+              <div className="mb-4 h-2 overflow-hidden rounded-full bg-parchment-200 dark:bg-primary-800">
+                <div
+                  className="h-full bg-gold-500 transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {s.ayahs.map((a) => (
+                  <GatedAyah key={a.ayah} ayah={a} acquired={acquired} />
+                ))}
+              </div>
+
+              {!started && (
+                <p className="mt-4 text-center text-sm text-primary-600 dark:text-parchment-300">
+                  Cette sourate s&apos;ouvre au palier {PALIERS.find((p) => p.surah === s.surah)?.id}.
+                </p>
+              )}
+              {pct === 100 && (
+                <p className="mt-4 text-center text-sm font-medium text-gold-700 dark:text-gold-300">
+                  ✓ Sourate lisible en entier — palier {finalPalier} validé
+                </p>
+              )}
+            </section>
+          )
+        })}
+
+        <h2 className="mb-4 mt-10 text-lg font-semibold text-primary-900 dark:text-parchment-50">
           Les paliers
         </h2>
 
@@ -68,14 +94,14 @@ export default function PaliersPage() {
           {PALIERS.map((p) => {
             const isDone = completed.has(p.id)
             const isOpen = p.id <= unlocked
-            const cardPct = surahProgress(p.id)
+            const cardPct = surahProgress(p.id, p.surah)
 
             const inner = (
               <>
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
-                      Palier {p.id}
+                      Palier {p.id} · {p.surahLabel}
                     </p>
                     <h3 className="font-semibold text-primary-900 dark:text-parchment-50">
                       {p.title}
@@ -100,16 +126,15 @@ export default function PaliersPage() {
 
                 <p className="text-xs text-primary-500 dark:text-parchment-300">
                   {isDone
-                    ? `Validé — ${cardPct}% de la sourate déchiffrable`
+                    ? `Validé — ${cardPct}% de ${p.surahLabel} déchiffrable`
                     : isOpen
-                      ? `Mène à ${cardPct}% de la sourate`
+                      ? `Mène à ${cardPct}% de ${p.surahLabel}`
                       : `Termine le palier ${p.id - 1} pour ouvrir celui-ci`}
                 </p>
               </>
             )
 
-            const base =
-              'block rounded-xl border p-5 text-left transition-all'
+            const base = 'block rounded-xl border p-5 text-left transition-all'
 
             return (
               <li key={p.id}>
@@ -143,12 +168,11 @@ export default function PaliersPage() {
           <div className="mt-8 rounded-xl border border-gold-400 bg-gold-50/60 p-6 text-center dark:border-gold-500 dark:bg-gold-900/15">
             <p className="mb-2 text-3xl">🕋</p>
             <h2 className="mb-2 text-xl font-bold text-primary-900 dark:text-parchment-50">
-              Tu lis Al-Ikhlâṣ en entier
+              Tu lis Al-Ikhlâṣ et Al-Fâtiḥa en entier
             </h2>
             <p className="text-sm text-primary-700 dark:text-parchment-200">
-              Quatre versets, quinze mots, 14 signes sur 28. Les quatorze lettres
-              restantes sont les plus rares du Coran — elles viendront avec les
-              prochaines sourates.
+              Onze versets, avec 22 lettres sur 28. Il ne reste que ث ج خ ز ش ظ —
+              les six plus rares du Coran.
             </p>
           </div>
         )}

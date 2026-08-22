@@ -6,8 +6,8 @@ import { PlayButton } from '@/components/PlayButton'
 import { GatedAyah } from '@/components/GatedAyah'
 import {
   PALIERS, getPalier, acquiredGlyphs, glyphInfo, surahProgress, HARAKA_LABELS,
+  getAyahByKey,
 } from '@/lib/learn-data/paliers'
-import { getAyah } from '@/lib/learn-data/surah-ikhlas'
 import { usePaliersStore, unlockedPalier } from '@/store/paliers-store'
 import { cn } from '@/lib/utils'
 
@@ -57,8 +57,8 @@ export default function PalierPage({ params }: { params: { id: string } }) {
   // qui permet de voir le verset s'allumer au fil de la leçon.
   const before = acquiredGlyphs(palierId - 1)
   const after = acquiredGlyphs(palierId)
-  const pctBefore = palierId === 1 ? 0 : surahProgress(palierId - 1)
-  const pctAfter = surahProgress(palierId)
+  const pctBefore = palierId === 1 ? 0 : surahProgress(palierId - 1, palier.surah)
+  const pctAfter = surahProgress(palierId, palier.surah)
   const next = PALIERS.find((p) => p.id === palierId + 1)
 
   const onValidate = () => {
@@ -76,7 +76,7 @@ export default function PalierPage({ params }: { params: { id: string } }) {
 
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
-            Palier {palier.id} sur {PALIERS.length}
+            Palier {palier.id} sur {PALIERS.length} · Sourate {palier.surahLabel}
           </p>
           <h1 className="text-3xl font-bold text-primary-900 dark:text-parchment-50">{palier.title}</h1>
           <p className="text-primary-700 dark:text-parchment-200">{palier.subtitle}</p>
@@ -147,10 +147,10 @@ export default function PalierPage({ params }: { params: { id: string } }) {
           </div>
 
           <div className="flex flex-col gap-3">
-            {palier.ayahs.map((n) => {
-              const ayah = getAyah(n)
+            {palier.ayahs.map((key) => {
+              const ayah = getAyahByKey(key)
               if (!ayah) return null
-              return <GatedAyah key={n} ayah={ayah} acquired={after} showWords />
+              return <GatedAyah key={key} ayah={ayah} acquired={after} showWords />
             })}
           </div>
         </section>

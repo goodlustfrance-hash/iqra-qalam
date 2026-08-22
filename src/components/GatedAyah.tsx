@@ -1,6 +1,6 @@
 'use client'
 import { gateText, isWordReadable } from '@/lib/learn-data/paliers'
-import { wordAudioUrl, ayahAudioUrl, type LessonAyah } from '@/lib/learn-data/surah-ikhlas'
+import { wordAudioUrl, ayahAudioUrl, type LessonAyah } from '@/lib/learn-data/lesson-text'
 import { PlayButton } from '@/components/PlayButton'
 import { cn } from '@/lib/utils'
 
