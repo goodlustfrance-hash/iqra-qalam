@@ -28,7 +28,8 @@ export default function FormesPage() {
           {t('forms.warning')}
         </div>
 
-        <div className="mb-6 flex flex-wrap gap-2">
+        {/* Même ordre de lecture que l'alphabet : de droite à gauche. */}
+        <div dir="rtl" className="mb-6 flex flex-wrap gap-2">
           {ARABIC_ALPHABET.map((l, i) => (
             <button key={i} onClick={() => setSelectedIdx(i)} className={cn('flex h-10 w-10 items-center justify-center rounded-lg border font-arabic text-xl transition', selectedIdx === i ? 'border-primary-700 bg-primary-700 text-white dark:border-gold-400 dark:bg-gold-500 dark:text-primary-950' : 'border-parchment-200 bg-white text-primary-800 hover:border-gold-300 dark:border-primary-800 dark:bg-primary-900 dark:text-parchment-100')}>{l.char}</button>
           ))}

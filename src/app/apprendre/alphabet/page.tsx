@@ -33,14 +33,16 @@ export default function AlphabetPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+        {/* dir=rtl : l'alphabet arabe se lit de droite à gauche — ا doit être
+            en haut à DROITE, pas en haut à gauche. */}
+        <div dir="rtl" className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {ARABIC_ALPHABET.map((letter, i) => {
             const isLearned = learnedLetters.has(i)
             const isSelected = selectedIdx === i
             return (
               <button key={i} onClick={() => setSelectedIdx(i)} className={cn('relative flex aspect-square flex-col items-center justify-center rounded-lg border-2 p-2 transition', isSelected ? 'border-primary-700 bg-primary-100 dark:border-gold-400 dark:bg-primary-800' : isLearned ? 'border-primary-400 bg-primary-50 dark:border-primary-600 dark:bg-primary-900/60' : 'border-parchment-200 bg-white hover:border-gold-300 dark:border-primary-800 dark:bg-primary-900 dark:hover:border-gold-500')}>
                 <span className="font-arabic text-3xl text-primary-900 dark:text-parchment-50">{letter.char}</span>
-                <span className="text-xs text-primary-600 dark:text-parchment-300">{letter.latinName}</span>
+                <span dir="ltr" className="text-xs text-primary-600 dark:text-parchment-300">{letter.latinName}</span>
                 {isLearned && <span className="absolute right-1 top-1 text-xs">✓</span>}
               </button>
             )
