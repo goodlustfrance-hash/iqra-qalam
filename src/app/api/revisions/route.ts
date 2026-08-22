@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { jsonBody } from '@/lib/validate'
 
 const INTERVALS = [1, 3, 7, 14, 30, 60, 90]
 
@@ -15,9 +16,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
   }
 
-  const { memorizationId, rating } = await req.json()
+  const body = await jsonBody(req)
+  const memorizationId = body?.memorizationId
+  const rating = body?.rating
 
-  if (!memorizationId || !['easy', 'medium', 'hard'].includes(rating)) {
+  // L'identifiant part dans une clause where : on impose une chaine courte
+  // plutot que de laisser passer un objet, qu'un filtre Prisma interpreterait.
+  if (typeof memorizationId !== 'string' || memorizationId.length === 0 || memorizationId.length > 64) {
+    return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 })
+  }
+  if (rating !== 'easy' && rating !== 'medium' && rating !== 'hard') {
     return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 })
   }
 

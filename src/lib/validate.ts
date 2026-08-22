@@ -68,6 +68,13 @@ export function reciterId(raw: unknown): string | null {
  * 500 — une erreur serveur là où le client a simplement mal formé sa requête.
  */
 export async function jsonBody(req: Request): Promise<Record<string, unknown> | null> {
+  // Exiger le type JSON, en plus du controle d'origine du middleware : un
+  // formulaire HTML ne peut emettre que trois types, dont aucun n'est
+  // celui-ci. C'est ce qui distingue un appel de l'application d'un corps
+  // JSON deguise en text/plain par un site tiers.
+  const type = req.headers.get('content-type') || ''
+  if (!type.toLowerCase().includes('application/json')) return null
+
   try {
     const body = await req.json()
     return body && typeof body === 'object' && !Array.isArray(body)

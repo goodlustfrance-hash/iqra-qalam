@@ -34,7 +34,7 @@ const csp = [
   // Rien de tiers n'est encadré, et rien ne nous encadre : les deux sens du
   // détournement de clic sont fermés.
   "frame-src 'none'",
-  "frame-ancestors 'self'",
+  "frame-ancestors 'none'",
   "object-src 'none'",
   // Empêche une injection <base> de rerouter tous les chemins relatifs.
   "base-uri 'self'",
@@ -79,7 +79,7 @@ const nextConfig = {
           // pour un executable aux yeux d'un antivirus.
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Frame-Options', value: 'DENY' },
           // Isole la fenêtre des pages qui l'ouvriraient : sans cela une page
           // tierce garde une référence window et peut sonder la navigation.
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },

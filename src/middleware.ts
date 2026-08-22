@@ -68,12 +68,31 @@ function isCrossSite(req: NextRequest): boolean {
   }
 }
 
+/**
+ * Une requete qui modifie l'etat.
+ *
+ * Ces methodes ne peuvent pas etre declenchees par un simple lien ou une
+ * image : les exiger meme origine ferme la falsification de requete sans
+ * gener la navigation ni les redirections OAuth, qui sont des GET.
+ */
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const budget = budgetFor(pathname)
   if (!budget) return NextResponse.next()
 
-  if (budget.sameOriginOnly && isCrossSite(req)) {
+  // Toute ecriture doit venir de l'application elle-meme.
+  //
+  // La verification de session ne suffit pas : le navigateur joint le cookie
+  // a une requete partie d'un autre site. Un formulaire tiers en
+  // Content-Type: text/plain, dont le corps est du JSON valide, echappe au
+  // controle preliminaire CORS et arrive intact — req.json() le lit sans
+  // regarder le type declare. La cible etait reelle : POST /api/bookmarks,
+  // PUT /api/preferences, DELETE /api/memorization.
+  const mutating = MUTATING.has(req.method)
+
+  if ((budget.sameOriginOnly || mutating) && isCrossSite(req)) {
     return NextResponse.json(
       { error: 'Origine non autorisée', code: 'cross_origin' },
       { status: 403 }

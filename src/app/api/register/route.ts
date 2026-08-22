@@ -4,11 +4,12 @@ import { prisma } from '@/lib/prisma'
 import {
   normalizeEmail, isValidEmail, passwordProblem, cleanName,
 } from '@/lib/credentials'
+import { jsonBody } from '@/lib/validate'
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
-    if (!body || typeof body !== 'object') {
+    const body = await jsonBody(req)
+    if (!body) {
       return NextResponse.json({ error: 'Requête invalide' }, { status: 400 })
     }
 
@@ -21,6 +22,9 @@ export async function POST(req: Request) {
     if (problem) {
       return NextResponse.json({ error: problem }, { status: 400 })
     }
+    // passwordProblem a deja rejete tout ce qui n'est pas une chaine ; ce
+    // cast le redit au verificateur de types, qui ne suit pas la fonction.
+    const password = body.password as string
 
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
@@ -33,7 +37,7 @@ export async function POST(req: Request) {
 
     // Coût 12 plutôt que 10 : environ quatre fois plus long à casser hors
     // ligne si la base fuitait, pour un délai encore imperceptible ici.
-    const hashed = await bcrypt.hash(body.password, 12)
+    const hashed = await bcrypt.hash(password, 12)
     const user = await prisma.user.create({
       data: { email, name: cleanName(body.name), password: hashed },
     })
