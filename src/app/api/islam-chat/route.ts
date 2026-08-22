@@ -146,7 +146,7 @@ function buildChain(): Provider[] {
       name: 'gemini',
       url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       apiKey: process.env.GEMINI_API_KEY,
-      models: modelList(process.env.GEMINI_MODEL, 'gemini-2.5-flash,gemini-2.5-flash-lite'),
+      models: modelList(process.env.GEMINI_MODEL, 'gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite'),
     },
     {
       name: 'openrouter',
