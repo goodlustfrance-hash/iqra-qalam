@@ -45,3 +45,6 @@ Thumbs.db
 # logs
 logs
 *.log
+
+# paquet de deploiement cPanel
+/dist-cpanel

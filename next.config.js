@@ -46,6 +46,11 @@ const csp = [
 ].join('; ');
 
 const nextConfig = {
+  // Sortie autonome (serveur Node embarquant ses dependances) uniquement
+  // quand on la demande : Vercel construit avec son propre adaptateur, et
+  // basculer par defaut changerait un deploiement qui fonctionne.
+  // Voir scripts/build-cpanel.mjs.
+  ...(process.env.BUILD_STANDALONE === '1' ? { output: 'standalone' } : {}),
   reactStrictMode: true,
   // Ne pas annoncer la version du framework : c'est ce que lisent les scanners
   // pour choisir quelle faille tenter.
