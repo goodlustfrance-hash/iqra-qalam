@@ -29,7 +29,8 @@ export const metadata: Metadata = {
   title: 'Iqra & Qalam',
   description: 'Lire, mémoriser et écrire le Coran.',
   manifest: '/manifest.json',
-  icons: { icon: '/logo.png', apple: '/logo.png' },
+  // iOS remplit la transparence en noir : l'icône apple doit être opaque.
+  icons: { icon: '/icon-192.png', apple: '/icon-180.png' },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

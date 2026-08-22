@@ -104,10 +104,73 @@ function haversine(lat1: number, lon1: number, lat2: number, lon2: number): numb
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
+/**
+ * Groq décommissionne régulièrement ses modèles (llama-3.3-70b-versatile a été
+ * arrêté le 16/08/2026, ce qui a cassé le chat en production). On garde donc une
+ * liste ordonnée : le premier modèle qui répond gagne. GROQ_MODEL permet de
+ * changer de modèle depuis les variables d'environnement, sans redéploiement.
+ */
+const MODELS = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b,openai/gpt-oss-20b')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean)
+
+interface GroqAttempt {
+  ok: boolean
+  status: number
+  reply?: string
+  error?: string
+}
+
+async function callGroq(
+  apiKey: string,
+  model: string,
+  messages: { role: string; content: string }[],
+  withReasoningOptions: boolean,
+): Promise<GroqAttempt> {
+  const body: Record<string, unknown> = {
+    model,
+    messages,
+    temperature: 0.3,
+    // Les modèles de raisonnement consomment des tokens de réflexion comptés
+    // dans max_tokens : marge large pour ne pas tronquer la réponse finale.
+    max_tokens: 4096,
+  }
+  // gpt-oss raisonne avant de répondre : effort minimal (les réponses sont
+  // documentaires, pas des énigmes) et raisonnement exclu de la réponse.
+  // gpt-oss n'accepte pas reasoning_format, seulement ces deux paramètres.
+  if (withReasoningOptions && model.includes('gpt-oss')) {
+    body.reasoning_effort = 'low'
+    body.include_reasoning = false
+  }
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(45_000),
+  })
+
+  if (!res.ok) {
+    const errText = await res.text()
+    console.error(`Groq error [${model}]`, res.status, errText.slice(0, 500))
+    return { ok: false, status: res.status, error: errText.slice(0, 300) }
+  }
+
+  const data = await res.json()
+  const msg = data.choices?.[0]?.message
+  const reply: string = (msg?.content || msg?.reasoning || '').trim()
+  if (!reply) {
+    console.error(`Groq empty reply [${model}]`, JSON.stringify(data).slice(0, 500))
+    return { ok: false, status: 502, error: 'empty reply' }
+  }
+  return { ok: true, status: 200, reply }
+}
+
 export async function POST(req: Request) {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured' }), {
+    return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured', code: 'no_key' }), {
       status: 503, headers: { 'Content-Type': 'application/json' },
     })
   }
@@ -115,7 +178,9 @@ export async function POST(req: Request) {
   try {
     const { messages, location } = await req.json() as { messages: { role: string; content: string }[]; location?: Location }
     if (!Array.isArray(messages)) {
-      return new Response(JSON.stringify({ error: 'Invalid messages' }), { status: 400 })
+      return new Response(JSON.stringify({ error: 'Invalid messages', code: 'bad_request' }), {
+        status: 400, headers: { 'Content-Type': 'application/json' },
+      })
     }
 
     // Detect if latest user message needs live data
@@ -138,33 +203,37 @@ export async function POST(req: Request) {
       liveContext = '\n\nLIVE_CONTEXT: user has NOT shared location. Ask them to enable location sharing in the chat interface.'
     }
 
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT + liveContext },
-          ...messages,
-        ],
-        temperature: 0.3,
-        max_tokens: 1500,
-      }),
-    })
+    const payload = [
+      { role: 'system', content: SYSTEM_PROMPT + liveContext },
+      ...messages,
+    ]
 
-    if (!res.ok) {
-      const errText = await res.text()
-      console.error('Groq API error:', res.status, errText)
-      return new Response(JSON.stringify({ error: 'AI service error' }), { status: 502 })
+    let last: GroqAttempt = { ok: false, status: 502, error: 'no model attempted' }
+    for (const model of MODELS) {
+      last = await callGroq(apiKey, model, payload, true)
+      // Un 400 peut venir d'un paramètre non supporté : on retente sans options.
+      if (!last.ok && last.status === 400) {
+        last = await callGroq(apiKey, model, payload, false)
+      }
+      if (last.ok) {
+        return new Response(JSON.stringify({ reply: last.reply, model }), {
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      // 401/403 = clé invalide : inutile d'essayer les autres modèles.
+      if (last.status === 401 || last.status === 403) break
     }
 
-    const data = await res.json()
-    const reply = data.choices?.[0]?.message?.content || '(no response)'
-    return new Response(JSON.stringify({ reply }), {
-      headers: { 'Content-Type': 'application/json' },
+    const code = last.status === 401 || last.status === 403 ? 'bad_key'
+      : last.status === 429 ? 'rate_limit'
+      : 'upstream'
+    return new Response(JSON.stringify({ error: 'AI service error', code, upstream: last.status }), {
+      status: 502, headers: { 'Content-Type': 'application/json' },
     })
   } catch (err) {
     console.error('Chat API error:', err)
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
+    return new Response(JSON.stringify({ error: 'Server error', code: 'server' }), {
+      status: 500, headers: { 'Content-Type': 'application/json' },
+    })
   }
 }

@@ -101,11 +101,22 @@ export function FloatingChat() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages, location }),
       })
-      if (res.status === 503) { setError(t('chat.configMissing')); setLoading(false); return }
-      if (!res.ok) throw new Error('API error')
+      if (!res.ok) {
+        // Le serveur renvoie un code : on évite d'accuser à tort la connexion de l'utilisateur.
+        const body = await res.json().catch(() => ({} as { code?: string }))
+        const code = (body as { code?: string }).code
+        if (code === 'no_key') setError(t('chat.configMissing'))
+        else if (code === 'rate_limit') setError(t('chat.rateLimited'))
+        else setError(t('chat.serviceDown'))
+        setLoading(false)
+        return
+      }
       const data = await res.json()
       setMessages((m) => [...m, { role: 'assistant', content: data.reply }])
-    } catch { setError(t('chat.error')) } finally { setLoading(false) }
+    } catch {
+      // Ici seulement le fetch lui-même a échoué : c'est bien un problème réseau.
+      setError(typeof navigator !== 'undefined' && navigator.onLine === false ? t('chat.offline') : t('chat.error'))
+    } finally { setLoading(false) }
   }
 
   if (pathname === '/chat') return null
