@@ -252,6 +252,54 @@ async function askAI(messages: { role: string; content: string }[]): Promise<Att
   return last
 }
 
+/**
+ * Contraint la conversation envoyee au fournisseur d'IA.
+ *
+ * Chaque jeton transmis est facture. Sans plafond, une seule requete peut
+ * porter un historique arbitrairement long : le cout d'une attaque est celui
+ * d'un POST, le notre celui d'un contexte plein. On borne donc le nombre de
+ * messages, la taille de chacun et le total.
+ */
+const MAX_MESSAGES = 30
+const MAX_MESSAGE_CHARS = 4000
+const MAX_TOTAL_CHARS = 24_000
+
+function sanitizeMessages(raw: unknown): { role: string; content: string }[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null
+
+  // On garde la FIN de la conversation : c'est le contexte utile, et un
+  // historique gonfle par un attaquant se trouve tronque par le debut.
+  const recent = raw.slice(-MAX_MESSAGES)
+  const out: { role: string; content: string }[] = []
+  let total = 0
+
+  for (const m of recent) {
+    if (!m || typeof m !== 'object') return null
+    const { role, content } = m as { role?: unknown; content?: unknown }
+    // Seuls ces deux roles sont acceptes : laisser passer 'system' donnerait au
+    // client le moyen d'ajouter ses propres instructions a cote des notres.
+    if (role !== 'user' && role !== 'assistant') return null
+    if (typeof content !== 'string') return null
+
+    const text = content.slice(0, MAX_MESSAGE_CHARS)
+    total += text.length
+    if (total > MAX_TOTAL_CHARS) break
+    out.push({ role, content: text })
+  }
+
+  return out.length > 0 ? out : null
+}
+
+/** Coordonnees plausibles uniquement : elles partent dans une URL tierce. */
+function sanitizeLocation(raw: unknown): Location | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const { lat, lon } = raw as { lat?: unknown; lon?: unknown }
+  if (typeof lat !== 'number' || typeof lon !== 'number') return undefined
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return undefined
+  return { lat, lon }
+}
+
 export async function POST(req: Request) {
   if (buildChain().length === 0) {
     return new Response(JSON.stringify({ error: 'No AI provider configured', code: 'no_key' }), {
@@ -260,12 +308,14 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { messages, location } = await req.json() as { messages: { role: string; content: string }[]; location?: Location }
-    if (!Array.isArray(messages)) {
+    const raw = await req.json() as { messages?: unknown; location?: unknown }
+    const messages = sanitizeMessages(raw?.messages)
+    if (!messages) {
       return new Response(JSON.stringify({ error: 'Invalid messages', code: 'bad_request' }), {
         status: 400, headers: { 'Content-Type': 'application/json' },
       })
     }
+    const location = sanitizeLocation(raw?.location)
 
     // Detect if latest user message needs live data
     const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || ''

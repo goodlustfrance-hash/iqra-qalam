@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { ayahRef, jsonBody } from '@/lib/validate'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -22,22 +23,22 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
   }
 
-  const { surahNumber, ayahNumber } = await req.json()
-
-  if (!surahNumber || !ayahNumber) {
-    return NextResponse.json({ error: 'Paramètres manquants' }, { status: 400 })
+  const body = await jsonBody(req)
+  const ref = body && ayahRef(body)
+  if (!ref) {
+    return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 })
   }
 
   const progress = await prisma.readingProgress.upsert({
     where: { userId: session.user.id },
     create: {
       userId: session.user.id,
-      lastSurahNumber: surahNumber,
-      lastAyahNumber: ayahNumber,
+      lastSurahNumber: ref.surahNumber,
+      lastAyahNumber: ref.ayahNumber,
     },
     update: {
-      lastSurahNumber: surahNumber,
-      lastAyahNumber: ayahNumber,
+      lastSurahNumber: ref.surahNumber,
+      lastAyahNumber: ref.ayahNumber,
     },
   })
 

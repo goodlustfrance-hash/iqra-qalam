@@ -1,48 +1,47 @@
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
+import {
+  normalizeEmail, isValidEmail, passwordProblem, cleanName,
+} from '@/lib/credentials'
 
 export async function POST(req: Request) {
   try {
-    const { email, password, name } = await req.json()
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: 'Email et mot de passe requis' },
-        { status: 400 }
-      )
+    const body = await req.json()
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Requête invalide' }, { status: 400 })
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: 'Mot de passe trop court (6 caractères minimum)' },
-        { status: 400 }
-      )
+    const email = normalizeEmail(body.email)
+    if (!isValidEmail(email)) {
+      return NextResponse.json({ error: 'Adresse e-mail invalide' }, { status: 400 })
+    }
+
+    const problem = passwordProblem(body.password)
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 400 })
     }
 
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
-      return NextResponse.json(
-        { error: 'Cet email est déjà utilisé' },
-        { status: 400 }
-      )
+      // Cette réponse révèle qu'un compte existe pour cette adresse. C'est
+      // assumé : sans envoi d'e-mail de confirmation, la masquer rendrait le
+      // formulaire inutilisable. Le plafond de 5 inscriptions par heure et par
+      // IP (middleware) empêche d'en faire un outil d'énumération de masse.
+      return NextResponse.json({ error: 'Cet email est déjà utilisé' }, { status: 409 })
     }
 
-    const hashed = await bcrypt.hash(password, 10)
+    // Coût 12 plutôt que 10 : environ quatre fois plus long à casser hors
+    // ligne si la base fuitait, pour un délai encore imperceptible ici.
+    const hashed = await bcrypt.hash(body.password, 12)
     const user = await prisma.user.create({
-      data: {
-        email,
-        name: name || null,
-        password: hashed,
-      },
+      data: { email, name: cleanName(body.name), password: hashed },
     })
 
-    return NextResponse.json({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-    })
+    return NextResponse.json({ id: user.id, email: user.email, name: user.name })
   } catch (err) {
+    // Le détail part dans les journaux, jamais dans la réponse : un message
+    // d'erreur de base de données renseigne un attaquant sur le schéma.
     console.error('Register error:', err)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
   }
