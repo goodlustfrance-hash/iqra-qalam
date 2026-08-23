@@ -7,7 +7,7 @@
  * lui-même — la compilation demande plus de mémoire et de temps que les
  * quotas n'en accordent. On construit donc ici et on téléverse le résultat.
  *
- *   NEXT_PUBLIC_APP_URL=https://ton-domaine node scripts/build-cpanel.mjs
+ *   node scripts/build-cpanel.mjs
  *
  * Produit dist-cpanel/, à envoyer tel quel dans la « Racine de l'application ».
  */
@@ -32,17 +32,15 @@ const abandon = (message) => {
 // ── 1. Construction ───────────────────────────────────────────────────
 etape(1, 'Construction (sortie autonome)')
 
-// Les variables NEXT_PUBLIC_* sont figées dans le bundle client au moment de
-// la construction : elles doivent déjà valoir le domaine de production, sinon
-// l'application déployée pointera vers localhost.
-const url = process.env.NEXT_PUBLIC_APP_URL
-if (!url || url.includes('localhost')) {
-  abandon(
-    `NEXT_PUBLIC_APP_URL vaut « ${url ?? 'rien'} ».\n` +
-    "    Construis avec le domaine de production, sinon le bundle client\n" +
-    '    gardera localhost. Exemple :\n\n' +
-    '      NEXT_PUBLIC_APP_URL=https://app.iqraqalam.online node scripts/build-cpanel.mjs'
-  )
+// Les variables NEXT_PUBLIC_* sont figees dans le bundle client au moment de
+// la construction, pas lues au demarrage. Seules deux sont reellement
+// utilisees par le code (NEXT_PUBLIC_QURAN_API et NEXT_PUBLIC_QURAN_AUDIO_CDN)
+// et aucune ne depend du domaine : le meme paquet sert donc pour un essai sur
+// un domaine de test et pour la mise en ligne definitive.
+for (const v of ['NEXT_PUBLIC_QURAN_API', 'NEXT_PUBLIC_QURAN_AUDIO_CDN']) {
+  if (process.env[v]?.includes('localhost')) {
+    abandon(`${v} pointe vers localhost et serait fige tel quel dans le paquet.`)
+  }
 }
 
 // Prisma choisit son moteur d'après le schéma. Un paquet construit sur Windows
