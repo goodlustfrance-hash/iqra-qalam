@@ -3,17 +3,46 @@ const prefetched = new Set<string>()
 let currentAudio: HTMLAudioElement | null = null
 
 /**
+ * Met un mot en forme de pause (waqf) : on retire la voyelle casuelle finale.
+ *
+ * Un texte pleinement vocalisé porte les marques de cas (i'râb) : اللَّهُ se lit
+ * « Allāhu », أَحَدٌ « aḥadun ». Le synthétiseur les prononce fidèlement, ce qui
+ * fait entendre un « -ou / -oun » à la fin de chaque mot. Or un mot cité isolé
+ * se prononce en pause : « Allāh », « aḥad » — la dernière voyelle tombe.
+ *
+ * Les mots invariables (mabni) sont épargnés : هُوَ deviendrait « huw » au lieu
+ * de « huwa », car sa voyelle finale fait partie du mot, ce n'est pas un cas.
+ */
+const MABNI = new Set(['هو', 'هي', 'انت', 'انتم', 'انتما', 'انتن', 'نحن', 'انا', 'هما', 'هم', 'هن'])
+const bare = (w: string) => w.replace(/[ً-ْٰـ]/g, '')
+
+function pauseForm(word: string): string {
+  if (MABNI.has(bare(word))) return word
+  return word
+    // tanwin fath devant un alif final (ـًا) → fatha simple, lu « ā »
+    .replace(/ً(?=ا$)/, 'َ')
+    // tanwin fath final nu (sur ة par ex.) → tombe
+    .replace(/ً$/, '')
+    // voyelle casuelle finale, ou tanwin damma/kasra → consonne quiescente
+    .replace(/[ٌٍَُِ]$/, '')
+}
+
+/**
  * Prépare le texte pour la synthèse vocale, sans toucher à l'affichage.
  *
- * ٱ (U+0671) est l'alif *wasla*, l'alif d'élision de l'orthographe coranique :
- * sa voyelle ne se prononce pas en lecture liée. Le synthétiseur applique
- * correctement cette règle, ce qui est faux pour un mot isolé — ٱللَّه était lu
- * « llāh » (entendu « lallah ») et ٱلْقَمَر « lqamar » (entendu « laqamar »).
- * On le remplace par l'alif simple ا (U+0627) UNIQUEMENT pour l'audio :
- * l'écran garde la graphie coranique, qui est la bonne.
+ * 1. ٱ (U+0671), l'alif *wasla* d'élision, est remplacé par l'alif simple ا :
+ *    le synthétiseur l'élidait, faisant lire ٱللَّه « llāh » (entendu « lallah »).
+ * 2. Le dernier mot passe en forme de pause (voir pauseForm). En multi-mots,
+ *    seul le mot final est concerné — les mots internes gardent leur liaison
+ *    naturelle, comme dans une vraie lecture ; en mot isolé, c'est le mot lui-même.
+ * L'écran garde la graphie coranique, qui est la bonne.
  */
 function forSpeech(text: string): string {
-  return text.replace(/ٱ/g, 'ا')
+  const parts = text.replace(/ٱ/g, 'ا').split(/(\s+)/)
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (parts[i].trim()) { parts[i] = pauseForm(parts[i]); break }
+  }
+  return parts.join('')
 }
 
 /**
@@ -21,11 +50,12 @@ function forSpeech(text: string): string {
  *
  * Le parametre `v` versionne la voix. Les reponses sont mises en cache un an
  * (immutable) : sans changer cette valeur, un navigateur ayant deja entendu la
- * voix feminine de repli la rejouerait indefiniment. `gc1` = passage a la voix
- * masculine Google Cloud. A incrementer a chaque changement de voix.
+ * voix feminine de repli la rejouerait indefiniment. `gc2` = voix masculine
+ * Google Cloud + lecture en pause (sans voyelle casuelle finale). A
+ * incrementer a chaque changement affectant le son.
  */
 export function ttsUrl(text: string): string {
-  return `/api/tts-edge?v=gc1&text=${encodeURIComponent(forSpeech(text))}`
+  return `/api/tts-edge?v=gc2&text=${encodeURIComponent(forSpeech(text))}`
 }
 
 // Les blobs préchargés restent en mémoire : on borne pour ne pas accumuler
