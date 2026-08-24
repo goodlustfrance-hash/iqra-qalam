@@ -16,15 +16,31 @@ let currentAudio: HTMLAudioElement | null = null
 const MABNI = new Set(['هو', 'هي', 'انت', 'انتم', 'انتما', 'انتن', 'نحن', 'انا', 'هما', 'هم', 'هن'])
 const bare = (w: string) => w.replace(/[ً-ْٰـ]/g, '')
 
+// Lettres finales qui ne recoivent jamais de soukoun : voyelles longues
+// (alif, alif maqsura, waw, ya), hamza, alif madda, ta marbuta.
+const NO_SUKUN = new Set([...'اىويءةآ'])
+
 function pauseForm(word: string): string {
   if (MABNI.has(bare(word))) return word
-  return word
-    // tanwin fath devant un alif final (ـًا) → fatha simple, lu « ā »
+  const w = word
+    // tanwin fath devant un alif final -> fatha simple, lu « a long »
     .replace(/ً(?=ا$)/, 'َ')
-    // tanwin fath final nu (sur ة par ex.) → tombe
+    // tanwin fath final nu (sur ta marbuta par ex.) -> tombe
     .replace(/ً$/, '')
-    // voyelle casuelle finale, ou tanwin damma/kasra → consonne quiescente
-    .replace(/[ٌٍَُِ]$/, '')
+    // voyelle casuelle finale, ou tanwin damma/kasra -> retiree
+    .replace(/[ٌٍَُِ]$/, '')
+
+  // Retirer la voyelle ne suffit pas : sur une consonne finale NUE (sans
+  // signe), le synthetiseur ajoute une voyelle par defaut. Prouve : لَيْل
+  // et لَيْلُ donnent un audio identique (« laylou »). On fige donc la
+  // consonne finale par un soukoun, ce qui donne la forme de pause (« layl »).
+  // Pas de soukoun sur une voyelle longue finale, ni si la finale porte deja
+  // soukoun ou chadda.
+  const last = w[w.length - 1]
+  if (last && last !== 'ْ' && last !== 'ّ' && !NO_SUKUN.has(last)) {
+    return w + 'ْ'
+  }
+  return w
 }
 
 /**
@@ -50,12 +66,12 @@ function forSpeech(text: string): string {
  *
  * Le parametre `v` versionne la voix. Les reponses sont mises en cache un an
  * (immutable) : sans changer cette valeur, un navigateur ayant deja entendu la
- * voix feminine de repli la rejouerait indefiniment. `gc2` = voix masculine
+ * voix feminine de repli la rejouerait indefiniment. `gc3` = voix masculine
  * Google Cloud + lecture en pause (sans voyelle casuelle finale). A
  * incrementer a chaque changement affectant le son.
  */
 export function ttsUrl(text: string): string {
-  return `/api/tts-edge?v=gc2&text=${encodeURIComponent(forSpeech(text))}`
+  return `/api/tts-edge?v=gc3&text=${encodeURIComponent(forSpeech(text))}`
 }
 
 // Les blobs préchargés restent en mémoire : on borne pour ne pas accumuler
