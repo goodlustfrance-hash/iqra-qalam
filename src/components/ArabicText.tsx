@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { useAudioStore } from '@/store/audio-store'
 import { annotateTajwid, TAJWID_COLORS } from '@/lib/tajwid'
+import { ttsUrl } from '@/lib/audio'
 import { cn } from '@/lib/utils'
 
 export function ArabicText({
@@ -59,7 +60,10 @@ export function ArabicText({
 
     const wordText = words[i]
     const qurancdnUrl = `https://audio.qurancdn.com/wbw/${pad3(surahNumber)}_${pad3(ayahNumber)}_${pad3(i + 1)}.mp3`
-    const ttsUrl = `/api/tts-edge?v=hamed1&text=${encodeURIComponent(wordText)}`
+    // Meme constructeur d'URL que le reste de l'app : normalisation de l'alif
+    // wasla et version de voix communes, plutot qu'une URL forgee a la main
+    // qui derivait (ancienne voix, wasla non corrigee).
+    const wordTtsUrl = ttsUrl(wordText)
 
     setState({ idx: i, kind: 'loading' })
 
@@ -68,7 +72,7 @@ export function ArabicText({
       audio.play().catch(() => {
         if (!fallbackTriedRef.current) {
           fallbackTriedRef.current = true
-          tryUrl(ttsUrl)
+          tryUrl(wordTtsUrl)
         } else {
           setState(null)
         }
@@ -80,7 +84,7 @@ export function ArabicText({
     audio.onerror = () => {
       if (!fallbackTriedRef.current) {
         fallbackTriedRef.current = true
-        tryUrl(ttsUrl)
+        tryUrl(wordTtsUrl)
       } else {
         setState(null)
       }

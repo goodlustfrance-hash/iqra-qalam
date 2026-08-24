@@ -16,9 +16,16 @@ function forSpeech(text: string): string {
   return text.replace(/ٱ/g, 'ا')
 }
 
-/** URL de synthese — identique au prechargement, donc meme entree de cache. */
-function ttsUrl(text: string): string {
-  return `/api/tts-edge?v=hamed1&text=${encodeURIComponent(forSpeech(text))}`
+/**
+ * URL de synthese — identique au prechargement, donc meme entree de cache.
+ *
+ * Le parametre `v` versionne la voix. Les reponses sont mises en cache un an
+ * (immutable) : sans changer cette valeur, un navigateur ayant deja entendu la
+ * voix feminine de repli la rejouerait indefiniment. `gc1` = passage a la voix
+ * masculine Google Cloud. A incrementer a chaque changement de voix.
+ */
+export function ttsUrl(text: string): string {
+  return `/api/tts-edge?v=gc1&text=${encodeURIComponent(forSpeech(text))}`
 }
 
 // Les blobs préchargés restent en mémoire : on borne pour ne pas accumuler
