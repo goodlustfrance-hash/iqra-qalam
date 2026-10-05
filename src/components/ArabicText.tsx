@@ -112,14 +112,14 @@ export function ArabicText({
   }
 
   return (
-    <div dir="rtl" className={cn('font-arabic text-3xl leading-loose', className)}>
+    <div lang="ar" dir="rtl" className={cn('flex min-w-0 flex-wrap items-baseline gap-x-2 font-arabic text-3xl leading-loose', className)}>
       <audio ref={audioRef} preload="none" />
       {words.map((word, i) => {
         const isKaraokeCurrent = isThisAyahPlaying && currentWordIndex === i
         const mine = state?.idx === i ? state.kind : null
 
         const wrapperClass = cn(
-          'mx-1 rounded px-1.5 py-0.5 transition',
+          'min-w-0 max-w-full break-words rounded px-1.5 py-0.5 transition',
           isKaraokeCurrent && 'bg-gold-300 ring-2 ring-gold-500 dark:bg-gold-700 dark:ring-gold-400',
           mine === 'playing' && !isKaraokeCurrent && 'bg-gold-300 ring-2 ring-gold-500 animate-pulse dark:bg-gold-700 dark:ring-gold-400',
           mine === 'loading' && !isKaraokeCurrent && 'bg-gold-100 ring-2 ring-gold-400 dark:bg-gold-900/50 dark:ring-gold-500',
