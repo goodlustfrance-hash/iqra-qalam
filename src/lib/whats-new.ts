@@ -1,0 +1,81 @@
+/**
+ * Nouveautés annoncées par la cloche du menu, de la plus récente à la plus
+ * ancienne. Pour en annoncer une, ajoute-la EN TÊTE de liste avec un `id`
+ * jamais utilisé : c'est lui qui fait réapparaître la pastille chez ceux qui
+ * avaient déjà tout lu.
+ */
+export interface NewsItem {
+  id: string
+  /** AAAA-MM-JJ */
+  date: string
+  title: string
+  desc: string
+  href: string
+}
+
+export const NEWS: NewsItem[] = [
+  {
+    id: 'khoutba-direct',
+    date: '2026-12-23',
+    title: 'Khoutba en direct',
+    desc: 'La traduction du prêche du vendredi pendant que l\'imam parle, avec plein écran, relecture et téléchargement.',
+    href: '/khoutba',
+  },
+  {
+    id: 'voix-arabe',
+    date: '2026-08-24',
+    title: 'Nouvelle voix arabe',
+    desc: 'Une voix masculine plus naturelle, et des mots isolés prononcés comme à l\'oral.',
+    href: '/apprendre',
+  },
+  {
+    id: 'paliers',
+    date: '2026-08-22',
+    title: 'Du Alif au Verset',
+    desc: 'Un parcours par paliers pour lire Al-Ikhlâṣ puis Al-Fâtiḥa, lettre après lettre.',
+    href: '/apprendre/paliers',
+  },
+  {
+    id: 'installation',
+    date: '2026-08-22',
+    title: 'Application installable',
+    desc: 'Ajoute Iqra & Qalam à ton écran d\'accueil, sur Android comme sur iPhone.',
+    href: '/',
+  },
+  {
+    id: 'irshad-priere-mosquees',
+    date: '2026-07-24',
+    title: 'IRSHAD IA : prières et mosquées',
+    desc: 'Demande l\'heure de la prochaine prière ou les mosquées proches, itinéraire compris.',
+    href: '/chat',
+  },
+  {
+    id: 'tasbih',
+    date: '2026-07-24',
+    title: 'Tasbih numérique',
+    desc: 'Un compteur libre et six routines de dhikr guidées.',
+    href: '/tasbih',
+  },
+]
+
+const SEEN_KEY = 'iqra-news-seen'
+const SEEN_EVENT = 'iqra-news-seen'
+
+/** Nombre de nouveautés parues depuis la dernière ouverture de la cloche. */
+export function unseenCount(): number {
+  const seen = localStorage.getItem(SEEN_KEY)
+  const index = NEWS.findIndex((n) => n.id === seen)
+  return index === -1 ? NEWS.length : index
+}
+
+export function markAllSeen(): void {
+  if (NEWS.length > 0) localStorage.setItem(SEEN_KEY, NEWS[0].id)
+  // L'en-tête affiche deux cloches (bureau et mobile, une seule visible) :
+  // l'autre doit éteindre sa pastille en même temps.
+  window.dispatchEvent(new Event(SEEN_EVENT))
+}
+
+export function onSeen(listener: () => void): () => void {
+  window.addEventListener(SEEN_EVENT, listener)
+  return () => window.removeEventListener(SEEN_EVENT, listener)
+}

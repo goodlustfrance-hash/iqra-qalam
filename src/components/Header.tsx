@@ -6,6 +6,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { UserMenu } from './UserMenu'
 import { ThemeToggle } from './ThemeToggle'
 import { LanguageSelector } from './LanguageSelector'
+import { WhatsNewBell } from './WhatsNewBell'
 import { useT } from '@/lib/i18n/context'
 
 export function Header() {
@@ -80,7 +81,7 @@ export function Header() {
 
   return (
     <header className={`sticky top-0 border-b border-parchment-200 bg-parchment-50/80 backdrop-blur-md transition-colors dark:border-primary-800 dark:bg-primary-950/80 ${open ? 'z-[60]' : 'z-40'}`}>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2 sm:px-6 sm:py-3">
+      <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2 sm:px-6 sm:py-3">
         <Link href="/" className="flex items-center flex-shrink-0" onClick={() => setOpen(false)}>
           <img src="/logo.png" alt="Iqra & Qalam" className="logo-no-reflection h-14 w-auto sm:h-16" />
         </Link>
@@ -139,6 +140,7 @@ export function Header() {
           </div>
 
           <div className="mx-1 h-6 w-px bg-parchment-300 dark:bg-primary-700" />
+          <WhatsNewBell />
           <LanguageSelector />
           <ThemeToggle />
           <UserMenu />
@@ -146,6 +148,7 @@ export function Header() {
 
         {/* Mobile toggle */}
         <div className="flex items-center gap-1 lg:hidden">
+          <WhatsNewBell />
           <LanguageSelector />
           <ThemeToggle />
           <button

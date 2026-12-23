@@ -109,6 +109,8 @@ export default function KhoutbaPage() {
   const [full, setFull] = useState(false)
   // Faux dès que le lecteur remonte dans le texte pour relire.
   const [pinned, setPinned] = useState(true)
+  // Dernière phrase déjà traduite au moment où le lecteur a quitté le direct.
+  const [leftAtId, setLeftAtId] = useState<number | null>(null)
   // Vrai un court instant après l'arrêt : la dernière phrase est encore en route.
   const [settling, setSettling] = useState(false)
 
@@ -394,9 +396,14 @@ export default function KhoutbaPage() {
   }, [acquireWakeLock])
 
   // ── Lecture ─────────────────────────────────────────────────────────────
+  // Remonter ne met rien en pause : le micro et la traduction continuent, les
+  // phrases s'ajoutent en bas. On retient seulement où le lecteur s'est
+  // arrêté, pour lui dire combien de phrases sont arrivées depuis.
   const pin = (value: boolean) => {
+    if (pinnedRef.current === value) return
     pinnedRef.current = value
     setPinned(value)
+    setLeftAtId(value ? null : [...lines].reverse().find((l) => !l.pending)?.id ?? 0)
   }
 
   // Le texte ne suit le direct que si le lecteur est resté en bas. Seul un
@@ -514,6 +521,7 @@ export default function KhoutbaPage() {
   const selectClass = 'w-full rounded-lg border border-parchment-200 bg-white px-3 py-2.5 text-sm text-primary-900 focus:border-primary-500 focus:outline-none disabled:opacity-60 dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50'
   const notice = micNotice || netNotice
   const lastId = lines[lines.length - 1]?.id
+  const missed = leftAtId === null ? 0 : lines.filter((l) => l.id > leftAtId && !l.pending).length
 
   return (
     <>
@@ -640,10 +648,13 @@ export default function KhoutbaPage() {
             {!pinned && (
               <button
                 onClick={backToLive}
+                aria-label={listening ? 'Revenir au direct' : 'Aller à la fin'}
                 className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary-700 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400"
               >
                 <ArrowDownIcon />
-                {listening ? 'Revenir au direct' : 'Aller à la fin'}
+                {missed > 0
+                  ? `${missed} ${missed > 1 ? 'nouvelles phrases' : 'nouvelle phrase'}`
+                  : listening ? 'Revenir au direct' : 'Aller à la fin'}
               </button>
             )}
           </div>
