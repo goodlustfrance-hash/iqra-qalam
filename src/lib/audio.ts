@@ -3,6 +3,27 @@ const prefetched = new Set<string>()
 let currentAudio: HTMLAudioElement | null = null
 
 /**
+ * Un seul son à la fois dans toute l'application.
+ *
+ * Les lecteurs de récitation gèrent leur propre élément audio (pause,
+ * progression) et ne passent donc pas par `currentAudio`. Avant de jouer,
+ * chaque source prévient les autres : celui qui n'est pas l'annonceur se tait.
+ * `null` désigne les sons de ce module (synthèse d'un mot, récitation courte).
+ */
+const CLAIM_EVENT = 'iqra-audio-claim'
+
+export function claimAudio(owner: symbol | null): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(CLAIM_EVENT, { detail: owner }))
+}
+
+export function onAudioClaim(listener: (owner: symbol | null) => void): () => void {
+  const handler = (e: Event) => listener((e as CustomEvent<symbol | null>).detail)
+  window.addEventListener(CLAIM_EVENT, handler)
+  return () => window.removeEventListener(CLAIM_EVENT, handler)
+}
+
+/**
  * Met un mot en forme de pause (waqf) : on retire la voyelle casuelle finale.
  *
  * Un texte pleinement vocalisé porte les marques de cas (i'râb) : اللَّهُ se lit
@@ -114,6 +135,7 @@ export function prefetchArabic(text: string): void {
  */
 export async function speakArabic(text: string): Promise<void> {
   if (!text) return
+  claimAudio(null)
   if (currentAudio) {
     currentAudio.pause()
     currentAudio.currentTime = 0
@@ -144,6 +166,9 @@ export async function speakArabic(text: string): Promise<void> {
     currentAudio = audio
     audio.onended = () => resolve()
     audio.onerror = () => resolve()
+    // Interrompu par un autre son : sans cela l'appelant attendrait une fin
+    // qui ne vient jamais, et son bouton resterait bloqué en « lecture ».
+    audio.onpause = () => resolve()
     audio.play().catch(() => resolve())
   })
 }
@@ -154,6 +179,7 @@ export async function speakArabic(text: string): Promise<void> {
  * toujours sur le TTS — celui-ci n'est qu'un filet de sécurité.
  */
 export async function playRecitation(url: string, fallbackText: string): Promise<void> {
+  claimAudio(null)
   if (currentAudio) {
     currentAudio.pause()
     currentAudio.currentTime = 0
@@ -165,7 +191,10 @@ export async function playRecitation(url: string, fallbackText: string): Promise
     currentAudio = audio
     audio.onended = () => resolve(true)
     audio.onerror = () => resolve(false)
-    audio.play().catch(() => resolve(false))
+    audio.onpause = () => resolve(true)
+    // Un rejet alors qu'un autre son a pris la place est une interruption,
+    // pas une panne : le repli sur la synthèse ne doit pas se déclencher.
+    audio.play().catch(() => resolve(currentAudio !== audio))
   })
 
   if (!ok) await speakArabic(fallbackText)

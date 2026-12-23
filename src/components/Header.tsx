@@ -42,6 +42,7 @@ export function Header() {
   const moreNav = [
     { href: '/priere', label: t('prayer.title'), icon: '🕌', desc: 'Horaires & Qibla' },
     { href: '/asma-allah', label: '99 Noms d\'Allah', icon: '✨', desc: 'أَسْمَاء اللَّه الْحُسْنَى' },
+    { href: '/citadelle', label: 'Citadelle du Musulman', icon: '🛡️', desc: 'حصن المسلم — invocations avec audio' },
     { href: '/tasbih', label: 'Tasbih numérique', icon: '📿', desc: 'Compteur & routines' },
     { href: '/khoutba', label: 'Khoutba en direct', icon: '🎙️', desc: 'Traduction instantanée du prêche' },
     { href: '/qalam', label: t('nav.qalam'), icon: '🖋️', desc: 'Calligraphie' },
@@ -58,6 +59,7 @@ export function Header() {
     { title: '🕌 Spiritualité', items: [
       { href: '/priere', label: 'Horaires & Qibla' },
       { href: '/dhikr', label: 'Dhikr & invocations' },
+      { href: '/citadelle', label: 'Citadelle du Musulman' },
       { href: '/tasbih', label: 'Tasbih numérique' },
       { href: '/khoutba', label: 'Khoutba en direct' },
     ]},

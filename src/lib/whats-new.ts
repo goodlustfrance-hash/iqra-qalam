@@ -15,6 +15,13 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    id: 'citadelle',
+    date: '2026-12-23',
+    title: 'La Citadelle du Musulman',
+    desc: 'Le livre en entier : 267 invocations avec texte arabe, phonétique, traduction, récitation et audio mot à mot.',
+    href: '/citadelle',
+  },
+  {
     id: 'khoutba-voix',
     date: '2026-12-23',
     title: 'Khoutba : écoute audio',

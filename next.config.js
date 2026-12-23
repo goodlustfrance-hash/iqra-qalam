@@ -10,6 +10,8 @@ const AUDIO_CDN = [
   'https://cdn.islamic.network',
   'https://audio.qurancdn.com',
   'https://everyayah.com',
+  // Récitations de la Citadelle du Musulman (une par invocation).
+  'https://www.hisnmuslim.com',
 ];
 const DATA_API = ['https://api.alquran.cloud', 'https://api.aladhan.com'];
 
