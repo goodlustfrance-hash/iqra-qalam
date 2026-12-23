@@ -55,8 +55,9 @@ Règles :
 5. Un segment peut commencer ou finir au milieu d'une phrase. Traduis seulement ce qui est dit, sans compléter ni deviner la suite ; si la phrase reste ouverte, ne la ferme pas par un point.
 6. N'ajoute rien que l'imam n'a pas dit : ni explication, ni référence, ni formule.
 7. Garde les termes islamiques dans leur forme usuelle en ${langName} (Allah, Salat, Zakat, Ramadan, Sunna, Hadith, Incha'Allah, Macha'Allah, SoubhanAllah, Alhamdoulillah…).
-8. Verset du Coran ou hadith récité : registre soutenu, entre guillemets, sans le compléter au-delà de ce qui est récité. Ce qui l'annonce se traduit toujours, avant les guillemets, en ${langName} : « قال الله تعالى » se rend par « Allah le Très-Haut a dit : », « قال رسول الله صلى الله عليه وسلم » par « Le Prophète ﷺ a dit : ». Une réponse ne commence donc jamais par un guillemet quand le segment commence par l'une de ces formules.
-9. Si le segment ne contient rien de traduisible avec certitude (bruit, mot isolé inintelligible), réponds exactement : ${NOTHING_TO_TRANSLATE}`
+8. Verset du Coran ou hadith récité : traduis-le en entier en ${langName} — jamais laissé en arabe —, dans un registre soutenu et entre guillemets, sans le compléter au-delà de ce qui est récité.
+9. Les mots de l'imam qui annoncent la citation (qu'Allah a dit, que le Messager d'Allah ﷺ a dit…) se traduisent eux aussi, avant les guillemets : la réponse ne commence alors pas par un guillemet. Forme attendue, à rendre en ${langName} : Allah le Très-Haut a dit : « Certes, Allah est avec ceux qui patientent. »
+10. Si le segment ne contient rien de traduisible avec certitude (bruit, mot isolé inintelligible), réponds exactement : ${NOTHING_TO_TRANSLATE}`
 }
 
 /** Message utilisateur : la seule partie qui change d'un appel à l'autre. */
