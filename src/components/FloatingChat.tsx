@@ -119,7 +119,8 @@ export function FloatingChat() {
     } finally { setLoading(false) }
   }
 
-  if (pathname === '/chat') return null
+  // Sur /khoutba le bouton flottant recouvrirait les sous-titres en cours de lecture.
+  if (pathname === '/chat' || pathname === '/khoutba') return null
 
   return (
     <>

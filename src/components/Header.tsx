@@ -42,6 +42,7 @@ export function Header() {
     { href: '/priere', label: t('prayer.title'), icon: '🕌', desc: 'Horaires & Qibla' },
     { href: '/asma-allah', label: '99 Noms d\'Allah', icon: '✨', desc: 'أَسْمَاء اللَّه الْحُسْنَى' },
     { href: '/tasbih', label: 'Tasbih numérique', icon: '📿', desc: 'Compteur & routines' },
+    { href: '/khoutba', label: 'Khoutba en direct', icon: '🎙️', desc: 'Traduction instantanée du prêche' },
     { href: '/qalam', label: t('nav.qalam'), icon: '🖋️', desc: 'Calligraphie' },
     { href: '/tajwid', label: t('nav.tajwid'), icon: '🎨', desc: 'Règles de récitation' },
     { href: '/search', label: t('nav.search'), icon: '🔍', desc: 'Chercher un verset' },
@@ -57,6 +58,7 @@ export function Header() {
       { href: '/priere', label: 'Horaires & Qibla' },
       { href: '/dhikr', label: 'Dhikr & invocations' },
       { href: '/tasbih', label: 'Tasbih numérique' },
+      { href: '/khoutba', label: 'Khoutba en direct' },
     ]},
     { title: '🎨 Créer & Assistant', items: [
       { href: '/qalam', label: 'Qalam — Calligraphie' },

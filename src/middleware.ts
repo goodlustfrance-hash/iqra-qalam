@@ -29,6 +29,10 @@ const MINUTE = 60_000
 const BUDGETS: [RegExp, Budget][] = [
   // Chaque appel consomme des jetons facturés chez le fournisseur d'IA.
   [/^\/api\/islam-chat/, { limit: 20, windowMs: 5 * MINUTE, sameOriginOnly: true }],
+  // Traduction d'un prêche en direct : un segment toutes les quelques secondes
+  // pendant une demi-heure. Le débit est soutenu mais régulier — le plafond
+  // laisse passer un appareil qui écoute, pas une boucle qui vide le quota d'IA.
+  [/^\/api\/khoutba-translate/, { limit: 40, windowMs: MINUTE, sameOriginOnly: true }],
   // Chaque appel est une synthèse Azure facturée au caractère.
   [/^\/api\/tts-edge/, { limit: 240, windowMs: MINUTE, sameOriginOnly: true }],
   // Création de comptes en masse.
