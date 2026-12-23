@@ -2,20 +2,23 @@
  * Langues de sortie proposées. `name` est injecté dans le prompt système :
  * la langue ne vient donc jamais du client en texte libre, seulement d'un code
  * de cette liste — sinon le champ deviendrait un moyen d'écrire dans le prompt.
+ *
+ * `tts` est la variante régionale lue par la voix de synthèse. Le portugais
+ * est celui du Brésil : c'est le seul que proposent les voix Chirp 3 HD.
  */
 export const TARGET_LANGUAGES = [
-  { code: 'fr', label: 'Français', name: 'français' },
-  { code: 'en', label: 'English', name: 'anglais (English)' },
-  { code: 'es', label: 'Español', name: 'espagnol (español)' },
-  { code: 'de', label: 'Deutsch', name: 'allemand (Deutsch)' },
-  { code: 'it', label: 'Italiano', name: 'italien (italiano)' },
-  { code: 'nl', label: 'Nederlands', name: 'néerlandais (Nederlands)' },
-  { code: 'pt', label: 'Português', name: 'portugais (português)' },
-  { code: 'tr', label: 'Türkçe', name: 'turc (Türkçe)' },
-  { code: 'id', label: 'Bahasa Indonesia', name: 'indonésien (Bahasa Indonesia)' },
-  { code: 'ur', label: 'اردو', name: 'ourdou (اردو)' },
-  { code: 'zh', label: '中文', name: 'chinois simplifié (简体中文)' },
-  { code: 'ru', label: 'Русский', name: 'russe (русский)' },
+  { code: 'fr', label: 'Français', name: 'français', tts: 'fr-FR' },
+  { code: 'en', label: 'English', name: 'anglais (English)', tts: 'en-US' },
+  { code: 'es', label: 'Español', name: 'espagnol (español)', tts: 'es-ES' },
+  { code: 'de', label: 'Deutsch', name: 'allemand (Deutsch)', tts: 'de-DE' },
+  { code: 'it', label: 'Italiano', name: 'italien (italiano)', tts: 'it-IT' },
+  { code: 'nl', label: 'Nederlands', name: 'néerlandais (Nederlands)', tts: 'nl-NL' },
+  { code: 'pt', label: 'Português', name: 'portugais (português)', tts: 'pt-BR' },
+  { code: 'tr', label: 'Türkçe', name: 'turc (Türkçe)', tts: 'tr-TR' },
+  { code: 'id', label: 'Bahasa Indonesia', name: 'indonésien (Bahasa Indonesia)', tts: 'id-ID' },
+  { code: 'ur', label: 'اردو', name: 'ourdou (اردو)', tts: 'ur-IN' },
+  { code: 'zh', label: '中文', name: 'chinois simplifié (简体中文)', tts: 'cmn-CN' },
+  { code: 'ru', label: 'Русский', name: 'russe (русский)', tts: 'ru-RU' },
 ] as const
 
 export type TargetLangCode = (typeof TARGET_LANGUAGES)[number]['code']

@@ -18,6 +18,24 @@ const ACCENTS = [
 
 const LANG_KEY = 'iqra-khoutba-lang'
 const ACCENT_KEY = 'iqra-khoutba-accent'
+const VOICE_KEY = 'iqra-khoutba-voice'
+
+// La voix sort par où le téléphone l'envoie (écouteurs branchés ou
+// haut-parleur) : une page web ne choisit pas. Ce réglage dit seulement à
+// l'application si le micro risque d'entendre sa propre voix.
+type VoiceMode = 'off' | 'earphones' | 'speaker'
+const VOICE_MODES: { code: VoiceMode; label: string }[] = [
+  { code: 'off', label: 'Sans voix' },
+  { code: 'earphones', label: 'Écouteurs' },
+  { code: 'speaker', label: 'Haut-parleur' },
+]
+
+// Au-delà de ce retard la voix saute aux phrases récentes : un interprète qui
+// récite un passage vieux d'une minute n'est plus en direct.
+const MAX_SPEECH_BACKLOG = 5
+const KEEP_AFTER_SKIP = 2
+// Après la fin d'une phrase lue, le micro en capte encore l'écho un instant.
+const ECHO_TAIL_MS = 700
 
 // Après une phrase reconnue, on attend un court instant une éventuelle suite
 // avant d'envoyer : deux bouts de phrase partent alors en un seul appel.
@@ -42,6 +60,22 @@ type WakeLockNavigator = Navigator & {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Un dixième de seconde de silence, pour déverrouiller la lecture audio. */
+function silentWav(): Blob {
+  const samples = 800
+  const buffer = new ArrayBuffer(44 + samples)
+  const view = new DataView(buffer)
+  const ascii = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i))
+  }
+  ascii(0, 'RIFF'); view.setUint32(4, 36 + samples, true); ascii(8, 'WAVE')
+  ascii(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true)
+  view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true)
+  ascii(36, 'data'); view.setUint32(40, samples, true)
+  new Uint8Array(buffer, 44).fill(128)
+  return new Blob([buffer], { type: 'audio/wav' })
+}
 
 /** Découpe aux espaces un passage trop long pour un seul appel. */
 function chunks(text: string): string[] {
@@ -92,6 +126,12 @@ const CompressIcon = () => (
 const DownloadIcon = () => (
   <svg {...svgProps}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
 )
+const SpeakerIcon = () => (
+  <svg {...svgProps}><path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>
+)
+const SpeakerOffIcon = () => (
+  <svg {...svgProps}><path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="m22 9-6 6M16 9l6 6" /></svg>
+)
 const ArrowDownIcon = () => (
   <svg {...svgProps} width={16} height={16}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 )
@@ -113,6 +153,9 @@ export default function KhoutbaPage() {
   const [leftAtId, setLeftAtId] = useState<number | null>(null)
   // Vrai un court instant après l'arrêt : la dernière phrase est encore en route.
   const [settling, setSettling] = useState(false)
+  const [voice, setVoice] = useState<VoiceMode>('off')
+  const [speaking, setSpeaking] = useState(false)
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null)
 
   // Tout l'état lu par les rappels du micro et de la file de traduction vit
   // dans des refs : ces rappels survivent aux rendus et liraient sinon des
@@ -136,6 +179,14 @@ export default function KhoutbaPage() {
   const panelRef = useRef<HTMLElement>(null)
   const pinnedRef = useRef(true)
   const lastTopRef = useRef(0)
+  const voiceRef = useRef<VoiceMode>('off')
+  const lastVoiceRef = useRef<VoiceMode>('earphones')
+  const audioElRef = useRef<HTMLAudioElement | null>(null)
+  const unlockedRef = useRef(false)
+  const speechQueueRef = useRef<Promise<Blob | null>[]>([])
+  const speakLoopRef = useRef(false)
+  const speakingRef = useRef(false)
+  const quietUntilRef = useRef(0)
 
   // ── Écran allumé ────────────────────────────────────────────────────────
   // Un téléphone qui se met en veille coupe le micro au bout d'une minute :
@@ -194,6 +245,95 @@ export default function KhoutbaPage() {
     return parts.join(' ')
   }
 
+  // ── Voix ────────────────────────────────────────────────────────────────
+  // Les navigateurs refusent toute lecture audio qui ne part pas d'un geste de
+  // l'utilisateur. On joue donc un silence au moment où il appuie : l'élément
+  // audio est alors autorisé pour les phrases qui suivront.
+  const unlockAudio = () => {
+    if (unlockedRef.current) return
+    unlockedRef.current = true
+    const el = audioElRef.current ?? new Audio()
+    audioElRef.current = el
+    const url = URL.createObjectURL(silentWav())
+    el.src = url
+    el.play().catch(() => { unlockedRef.current = false }).finally(() => URL.revokeObjectURL(url))
+  }
+
+  const silence = useCallback(() => {
+    speechQueueRef.current = []
+    audioElRef.current?.pause()
+  }, [])
+
+  // En haut-parleur le micro entend la voix de l'application. Ce qu'il capte
+  // pendant qu'elle parle n'est pas l'imam : le traduire ferait tourner
+  // l'application sur ses propres paroles.
+  const hearingItself = () =>
+    voiceRef.current === 'speaker' && (speakingRef.current || Date.now() < quietUntilRef.current)
+
+  // Une phrase à la fois, dans l'ordre. La synthèse de la suivante est lancée
+  // dès que sa traduction arrive, pendant que la précédente est encore lue.
+  const speakLoop = async () => {
+    if (speakLoopRef.current) return
+    speakLoopRef.current = true
+    try {
+      while (speechQueueRef.current.length > 0) {
+        const queue = speechQueueRef.current
+        if (queue.length > MAX_SPEECH_BACKLOG) queue.splice(0, queue.length - KEEP_AFTER_SKIP)
+        const clip = await queue.shift()
+        const el = audioElRef.current
+        if (!clip || !el || voiceRef.current === 'off') continue
+
+        // Un peu de retard se rattrape en parlant légèrement plus vite.
+        const backlog = speechQueueRef.current.length
+        const rate = backlog >= 3 ? 1.25 : backlog >= 1 ? 1.1 : 1
+        const url = URL.createObjectURL(clip)
+        el.src = url
+        // Changer de source remet la vitesse par défaut : on règle les deux.
+        el.defaultPlaybackRate = rate
+        el.playbackRate = rate
+        speakingRef.current = true
+        setSpeaking(true)
+        await new Promise<void>((resolve) => {
+          el.onended = () => resolve()
+          el.onerror = () => resolve()
+          el.onpause = () => resolve()
+          el.play().catch(() => resolve())
+        })
+        URL.revokeObjectURL(url)
+        speakingRef.current = false
+        quietUntilRef.current = Date.now() + ECHO_TAIL_MS
+      }
+    } finally {
+      speakLoopRef.current = false
+      speakingRef.current = false
+      setSpeaking(false)
+    }
+  }
+
+  const speak = (text: string) => {
+    if (voiceRef.current === 'off') return
+    const clip = fetch('/api/khoutba-speak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, lang: targetRef.current }),
+    })
+      .then(async (res) => {
+        if (res.ok) return res.blob()
+        const data = await res.json().catch(() => null)
+        // Service absent ou clé refusée : inutile d'insister à chaque phrase.
+        if (res.status === 503 || data?.code === 'bad_key') {
+          voiceRef.current = 'off'
+          setVoice('off')
+          silence()
+          setVoiceNotice('La voix n\'est pas disponible pour le moment. La traduction écrite continue.')
+        }
+        return null
+      })
+      .catch(() => null)
+    speechQueueRef.current.push(clip)
+    void speakLoop()
+  }
+
   // Un seul appel à la fois : l'ordre des sous-titres est celui du prêche, et
   // ce qui est dit pendant un appel part groupé dans le suivant.
   const pump = async () => {
@@ -223,8 +363,12 @@ export default function KhoutbaPage() {
 
         if (outcome.kind === 'ok') {
           const text = outcome.text
-          if (text) setLines((l) => l.map((x) => (x.id === id ? { id, text, pending: false } : x)))
-          else drop()
+          if (text) {
+            setLines((l) => l.map((x) => (x.id === id ? { id, text, pending: false } : x)))
+            speak(text)
+          } else {
+            drop()
+          }
           setNetNotice(null)
         } else if (outcome.kind === 'fatal') {
           drop()
@@ -249,7 +393,7 @@ export default function KhoutbaPage() {
     // on ne garde que ce qui est nouveau.
     const fresh = prev && text.startsWith(prev) ? text.slice(prev.length).trim() : text
     lastFinalRef.current = text
-    if (fresh.length < 2) return
+    if (fresh.length < 2 || hearingItself()) return
 
     bufferRef.current.push(...chunks(fresh))
     const size = bufferRef.current.reduce((n, s) => n + s.length, 0)
@@ -275,7 +419,7 @@ export default function KhoutbaPage() {
         if (r.isFinal) pushFinal(text)
         else live += text
       }
-      setInterim(live.trim())
+      setInterim(hearingItself() ? '' : live.trim())
     }
 
     rec.onerror = (e) => {
@@ -332,7 +476,10 @@ export default function KhoutbaPage() {
     setNetNotice(null)
     if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
     setSettling(false)
+    setVoiceNotice(null)
     setListening(true)
+    // Voix choisie lors d'une visite précédente : ce clic est le geste qui l'autorise.
+    if (voiceRef.current !== 'off') unlockAudio()
     void acquireWakeLock()
     startRecognition()
   }
@@ -361,8 +508,9 @@ export default function KhoutbaPage() {
     if (flushTimerRef.current) clearTimeout(flushTimerRef.current)
     if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
     recRef.current?.abort()
+    silence()
     releaseWakeLock()
-  }, [releaseWakeLock])
+  }, [releaseWakeLock, silence])
 
   useEffect(() => {
     setSupported(isRecognitionSupported())
@@ -370,6 +518,12 @@ export default function KhoutbaPage() {
     if (savedAccent && ACCENTS.some((a) => a.code === savedAccent)) {
       accentRef.current = savedAccent
       setAccent(savedAccent)
+    }
+    const savedVoice = VOICE_MODES.find((m) => m.code === localStorage.getItem(VOICE_KEY))?.code
+    if (savedVoice && savedVoice !== 'off') {
+      voiceRef.current = savedVoice
+      lastVoiceRef.current = savedVoice
+      setVoice(savedVoice)
     }
     return teardown
   }, [teardown])
@@ -518,8 +672,21 @@ export default function KhoutbaPage() {
     localStorage.setItem(ACCENT_KEY, code)
   }
 
+  const chooseVoice = (mode: VoiceMode) => {
+    voiceRef.current = mode
+    setVoice(mode)
+    setVoiceNotice(null)
+    localStorage.setItem(VOICE_KEY, mode)
+    if (mode === 'off') {
+      silence()
+    } else {
+      lastVoiceRef.current = mode
+      unlockAudio()
+    }
+  }
+
   const selectClass = 'w-full rounded-lg border border-parchment-200 bg-white px-3 py-2.5 text-sm text-primary-900 focus:border-primary-500 focus:outline-none disabled:opacity-60 dark:border-primary-700 dark:bg-primary-900 dark:text-parchment-50'
-  const notice = micNotice || netNotice
+  const notice = micNotice || netNotice || voiceNotice
   const lastId = lines[lines.length - 1]?.id
   const missed = leftAtId === null ? 0 : lines.filter((l) => l.id > leftAtId && !l.pending).length
 
@@ -532,7 +699,7 @@ export default function KhoutbaPage() {
         <div className="mb-4 text-center">
           <p className="font-arabic text-2xl text-gold-600 dark:text-gold-300">تَرْجَمَةُ الْخُطْبَة</p>
           <h1 className="mt-1 text-2xl font-bold text-primary-900 dark:text-parchment-50 sm:text-3xl">Khoutba en direct</h1>
-          <p className="mt-1 text-sm text-primary-600 dark:text-parchment-200">
+          <p className="mt-1 hidden text-sm text-primary-600 dark:text-parchment-200 sm:block">
             La traduction du prêche s&apos;affiche pendant que l&apos;imam parle.
           </p>
         </div>
@@ -551,6 +718,33 @@ export default function KhoutbaPage() {
               {ACCENTS.map((a) => <option key={a.code} value={a.code}>{a.label}</option>)}
             </select>
           </label>
+        </div>
+
+        <div className="mb-4">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-parchment-300">Écouter la traduction</span>
+          <div role="radiogroup" aria-label="Écouter la traduction" className="grid grid-cols-3 gap-1 rounded-lg border border-parchment-200 bg-white p-1 dark:border-primary-700 dark:bg-primary-900">
+            {VOICE_MODES.map((m) => (
+              <button
+                key={m.code}
+                role="radio"
+                aria-checked={voice === m.code}
+                onClick={() => chooseVoice(m.code)}
+                className={cn(
+                  'rounded-md px-2 py-2 text-sm font-medium transition',
+                  voice === m.code
+                    ? 'bg-primary-700 text-white dark:bg-gold-500 dark:text-primary-950'
+                    : 'text-primary-700 hover:bg-parchment-100 dark:text-parchment-200 dark:hover:bg-primary-800'
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {voice === 'speaker' && (
+            <p className="mt-1.5 text-xs leading-relaxed text-primary-600 dark:text-parchment-300">
+              Le micro entend aussi la voix : ce que l&apos;imam dit pendant qu&apos;elle parle n&apos;est pas traduit. Avec des écouteurs, rien n&apos;est perdu.
+            </p>
+          )}
         </div>
 
         <section
@@ -572,7 +766,20 @@ export default function KhoutbaPage() {
               {listening ? 'En direct' : 'En pause'}
             </span>
             <div className="flex items-center gap-1">
-              {/* En plein écran le reste de la page est masqué : on garde ici de quoi arrêter et télécharger. */}
+              {/* En plein écran le reste de la page est masqué : on garde ici la voix, l'arrêt et le téléchargement. */}
+              {full && (
+                <button
+                  onClick={() => chooseVoice(voice === 'off' ? lastVoiceRef.current : 'off')}
+                  aria-label={voice === 'off' ? 'Activer la voix' : 'Couper la voix'}
+                  title={voice === 'off' ? 'Activer la voix' : 'Couper la voix'}
+                  className={cn(
+                    'flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-parchment-200 dark:hover:bg-primary-800',
+                    speaking ? 'animate-pulse text-gold-600 dark:text-gold-300' : 'text-primary-700 dark:text-parchment-100'
+                  )}
+                >
+                  {voice === 'off' ? <SpeakerOffIcon /> : <SpeakerIcon />}
+                </button>
+              )}
               {full && canDownload && (
                 <button onClick={download} disabled={finishing} aria-label="Télécharger la khoutba" title="Télécharger la khoutba" className={cn('flex h-10 w-10 items-center justify-center rounded-full text-primary-700 transition hover:bg-parchment-200 dark:text-parchment-100 dark:hover:bg-primary-800', 'disabled:opacity-50')}>
                   <DownloadIcon />
@@ -609,7 +816,7 @@ export default function KhoutbaPage() {
               aria-live="polite"
               className={cn(
                 'space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6',
-                full ? 'h-full' : 'h-[44vh] min-h-[240px]'
+                full ? 'h-full' : 'h-[33vh] min-h-[200px] sm:h-[44vh]'
               )}
             >
               {lines.length === 0 && !interim && (

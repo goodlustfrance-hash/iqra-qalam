@@ -33,6 +33,9 @@ const BUDGETS: [RegExp, Budget][] = [
   // pendant une demi-heure. Le débit est soutenu mais régulier — le plafond
   // laisse passer un appareil qui écoute, pas une boucle qui vide le quota d'IA.
   [/^\/api\/khoutba-translate/, { limit: 40, windowMs: MINUTE, sameOriginOnly: true }],
+  // Lecture à voix haute de ces mêmes sous-titres : au plus un appel par
+  // phrase traduite, facturé au caractère chez Google Cloud.
+  [/^\/api\/khoutba-speak/, { limit: 40, windowMs: MINUTE, sameOriginOnly: true }],
   // Chaque appel est une synthèse Azure facturée au caractère.
   [/^\/api\/tts-edge/, { limit: 240, windowMs: MINUTE, sameOriginOnly: true }],
   // Création de comptes en masse.
