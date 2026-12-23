@@ -15,6 +15,13 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    id: 'khoutba-voix',
+    date: '2026-12-23',
+    title: 'Khoutba : écoute audio',
+    desc: 'La traduction du prêche lue par une voix d\'homme naturelle, aux écouteurs ou en haut-parleur.',
+    href: '/khoutba',
+  },
+  {
     id: 'khoutba-direct',
     date: '2026-12-23',
     title: 'Khoutba en direct',
