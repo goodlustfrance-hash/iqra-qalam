@@ -26,7 +26,6 @@ const FLUSH_CHARS = 180
 // Sous les plafonds du serveur (700 / 400).
 const SEGMENT_MAX = 600
 const CONTEXT_MAX = 400
-const MAX_LINES = 150
 const MAX_RETRIES = 3
 
 interface Line { id: number; text: string; pending: boolean }
@@ -61,6 +60,42 @@ function chunks(text: string): string[] {
   return out
 }
 
+/**
+ * Regroupe les sous-titres en paragraphes pour le fichier téléchargé. À
+ * l'écran un segment par ligne se lit bien ; dans un document, des centaines
+ * de bouts de phrase isolés seraient illisibles. On coupe à une fin de phrase
+ * dès que le paragraphe est assez long, et d'office s'il n'en vient aucune.
+ */
+function paragraphs(texts: string[]): string[] {
+  const out: string[] = []
+  let current = ''
+  for (const text of texts) {
+    current = current ? `${current} ${text}` : text
+    const endsSentence = /[.!?»”…。؟۔]$/.test(text)
+    if ((current.length >= 400 && endsSentence) || current.length >= 900) {
+      out.push(current)
+      current = ''
+    }
+  }
+  if (current) out.push(current)
+  return out
+}
+
+const svgProps = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
+
+const ExpandIcon = () => (
+  <svg {...svgProps}><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
+)
+const CompressIcon = () => (
+  <svg {...svgProps}><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5" /></svg>
+)
+const DownloadIcon = () => (
+  <svg {...svgProps}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
+)
+const ArrowDownIcon = () => (
+  <svg {...svgProps} width={16} height={16}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+)
+
 export default function KhoutbaPage() {
   const { lang: uiLang } = useT()
   const [supported, setSupported] = useState<boolean | null>(null)
@@ -71,6 +106,11 @@ export default function KhoutbaPage() {
   const [interim, setInterim] = useState('')
   const [micNotice, setMicNotice] = useState<string | null>(null)
   const [netNotice, setNetNotice] = useState<string | null>(null)
+  const [full, setFull] = useState(false)
+  // Faux dès que le lecteur remonte dans le texte pour relire.
+  const [pinned, setPinned] = useState(true)
+  // Vrai un court instant après l'arrêt : la dernière phrase est encore en route.
+  const [settling, setSettling] = useState(false)
 
   // Tout l'état lu par les rappels du micro et de la file de traduction vit
   // dans des refs : ces rappels survivent aux rendus et liraient sinon des
@@ -89,7 +129,11 @@ export default function KhoutbaPage() {
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null)
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
+  const pinnedRef = useRef(true)
+  const lastTopRef = useRef(0)
 
   // ── Écran allumé ────────────────────────────────────────────────────────
   // Un téléphone qui se met en veille coupe le micro au bout d'une minute :
@@ -159,7 +203,7 @@ export default function KhoutbaPage() {
         const segment = takeSegment()
         const id = ++idRef.current
         const drop = () => setLines((l) => l.filter((x) => x.id !== id))
-        setLines((l) => [...l, { id, text: '', pending: true }].slice(-MAX_LINES))
+        setLines((l) => [...l, { id, text: '', pending: true }])
 
         const outcome = await translate(segment)
 
@@ -284,6 +328,8 @@ export default function KhoutbaPage() {
     quickEndsRef.current = 0
     setMicNotice(null)
     setNetNotice(null)
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
+    setSettling(false)
     setListening(true)
     void acquireWakeLock()
     startRecognition()
@@ -298,6 +344,11 @@ export default function KhoutbaPage() {
     releaseWakeLock()
     if (flushTimerRef.current) clearTimeout(flushTimerRef.current)
     void pump()
+    // Le navigateur rend la dernière phrase un instant après l'arrêt : le
+    // téléchargement attend qu'elle soit arrivée pour ne pas la manquer.
+    setSettling(true)
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
+    settleTimerRef.current = setTimeout(() => setSettling(false), 1200)
   }
 
   // ── Cycle de vie ────────────────────────────────────────────────────────
@@ -306,6 +357,7 @@ export default function KhoutbaPage() {
     bufferRef.current = []
     if (restartTimerRef.current) clearTimeout(restartTimerRef.current)
     if (flushTimerRef.current) clearTimeout(flushTimerRef.current)
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
     recRef.current?.abort()
     releaseWakeLock()
   }, [releaseWakeLock])
@@ -341,9 +393,109 @@ export default function KhoutbaPage() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [acquireWakeLock])
 
-  useEffect(() => {
+  // ── Lecture ─────────────────────────────────────────────────────────────
+  const pin = (value: boolean) => {
+    pinnedRef.current = value
+    setPinned(value)
+  }
+
+  // Le texte ne suit le direct que si le lecteur est resté en bas. Seul un
+  // défilement VERS LE HAUT le détache : l'arrivée d'une ligne et le suivi
+  // automatique ne font jamais reculer la position, donc ils ne peuvent pas
+  // être pris pour un geste du lecteur. Le seuil du bas est volontairement
+  // mince : plus large, un doigt qui remonte doucement resterait « en bas »
+  // et serait ramené à chaque nouvelle ligne.
+  const onScroll = () => {
+    const el = scrollRef.current
+    if (!el) return
+    const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    if (fromBottom <= 8) pin(true)
+    else if (el.scrollTop < lastTopRef.current - 2) pin(false)
+    lastTopRef.current = el.scrollTop
+  }
+
+  const backToLive = () => {
+    pin(true)
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
+  }
+
+  // Suivi immédiat, sans animation : le texte en direct change plusieurs fois
+  // par seconde, et une animation encore en cours ramènerait en bas le
+  // lecteur qui vient de remonter.
+  useEffect(() => {
+    if (pinnedRef.current) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
   }, [lines, interim])
+
+  // ── Plein écran ─────────────────────────────────────────────────────────
+  // Le panneau est agrandi en CSS, ce qui marche partout — iPhone compris, qui
+  // n'a pas d'API plein écran. Là où l'API existe on la demande en plus : elle
+  // masque aussi les barres du navigateur.
+  const enterFull = () => {
+    setFull(true)
+    try {
+      panelRef.current?.requestFullscreen?.()?.catch(() => {})
+    } catch { /* API absente ou refusée : l'agrandissement CSS suffit */ }
+  }
+
+  const exitFull = () => {
+    setFull(false)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+
+  useEffect(() => {
+    // La hauteur du panneau vient de changer : on recale la lecture en bas.
+    if (pinnedRef.current) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
+    if (!full) return
+
+    // Sortie par le geste retour ou la touche Échap du navigateur.
+    const onChange = () => { if (!document.fullscreenElement) setFull(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false) }
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('keydown', onKey)
+    // La page derrière ne doit pas défiler pendant qu'on lit. Le verrou va sur
+    // <html> : globals.css lui donne overflow-x: hidden, c'est donc lui — et
+    // non <body> — qui porte le défilement de la page.
+    const root = document.documentElement
+    const previous = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('keydown', onKey)
+      root.style.overflow = previous
+    }
+  }, [full])
+
+  // ── Téléchargement ──────────────────────────────────────────────────────
+  const translated = lines.filter((l) => !l.pending && l.text)
+  const finishing = settling || lines.some((l) => l.pending)
+  const canDownload = !listening && translated.length > 0
+
+  const download = () => {
+    if (translated.length === 0) return
+    const now = new Date()
+    const two = (n: number) => String(n).padStart(2, '0')
+    const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+    const text = [
+      `Khoutba · ${targetLanguage(target)?.label ?? target}`,
+      now.toLocaleDateString(target, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      '',
+      paragraphs(translated.map((l) => l.text)).join('\r\n\r\n'),
+      '',
+      '—',
+      'IqraQalam · traduction automatique, peut contenir des erreurs / automatic translation, may contain errors',
+      '',
+    ].join('\r\n')
+    // Marque d'ordre d'octets : sans elle, certains lecteurs Windows affichent
+    // les accents et l'ourdou de travers.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `khoutba-${stamp}-${target}.txt`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
 
   const chooseTarget = (code: string) => {
     const chosen = targetLanguage(code)
@@ -366,7 +518,9 @@ export default function KhoutbaPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto flex max-w-3xl flex-col px-4 py-6 sm:px-6">
+      {/* globals.css donne à chaque enfant de body son propre plan d'empilement :
+          sans ce z-index, l'en-tête (z-40) passerait devant le panneau plein écran. */}
+      <main className={cn('mx-auto flex max-w-3xl flex-col px-4 py-6 sm:px-6', full && 'z-[70]')}>
         <div className="mb-4 text-center">
           <p className="font-arabic text-2xl text-gold-600 dark:text-gold-300">تَرْجَمَةُ الْخُطْبَة</p>
           <h1 className="mt-1 text-2xl font-bold text-primary-900 dark:text-parchment-50 sm:text-3xl">Khoutba en direct</h1>
@@ -391,48 +545,106 @@ export default function KhoutbaPage() {
           </label>
         </div>
 
-        <section className="overflow-hidden rounded-2xl border border-parchment-200 bg-white/80 shadow-sm dark:border-primary-800 dark:bg-primary-900/70">
-          <div className="flex items-center justify-between border-b border-parchment-200 px-4 py-2 dark:border-primary-800">
-            <span className="text-xs font-semibold uppercase tracking-widest text-primary-600 dark:text-parchment-300">Sous-titres</span>
+        <section
+          ref={panelRef}
+          className={cn(
+            'flex flex-col overflow-hidden',
+            full
+              ? 'fixed inset-0 z-[70] bg-parchment-50 dark:bg-primary-950'
+              : 'rounded-2xl border border-parchment-200 bg-white/80 shadow-sm dark:border-primary-800 dark:bg-primary-900/70'
+          )}
+          style={full ? { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-parchment-200 py-1 pl-4 pr-1 dark:border-primary-800">
             <span className={cn(
               'flex items-center gap-2 text-xs font-bold uppercase tracking-widest',
-              listening ? 'text-red-600 dark:text-red-400' : 'text-primary-400 dark:text-parchment-400'
+              listening ? 'text-red-600 dark:text-red-400' : 'text-primary-500 dark:text-parchment-300'
             )}>
               <span className={cn('h-2 w-2 rounded-full', listening ? 'animate-pulse bg-red-500' : 'bg-primary-300 dark:bg-primary-600')} />
               {listening ? 'En direct' : 'En pause'}
             </span>
+            <div className="flex items-center gap-1">
+              {/* En plein écran le reste de la page est masqué : on garde ici de quoi arrêter et télécharger. */}
+              {full && canDownload && (
+                <button onClick={download} disabled={finishing} aria-label="Télécharger la khoutba" title="Télécharger la khoutba" className={cn('flex h-10 w-10 items-center justify-center rounded-full text-primary-700 transition hover:bg-parchment-200 dark:text-parchment-100 dark:hover:bg-primary-800', 'disabled:opacity-50')}>
+                  <DownloadIcon />
+                </button>
+              )}
+              {full && supported && (
+                <button
+                  onClick={listening ? stop : start}
+                  className={cn(
+                    'rounded-full px-4 py-2 text-sm font-bold transition',
+                    listening
+                      ? 'bg-red-600 text-white hover:bg-red-700'
+                      : 'bg-primary-700 text-white hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400'
+                  )}
+                >
+                  {listening ? 'Arrêter' : 'Démarrer'}
+                </button>
+              )}
+              <button
+                onClick={full ? exitFull : enterFull}
+                aria-label={full ? 'Quitter le plein écran' : 'Plein écran'}
+                title={full ? 'Quitter le plein écran' : 'Plein écran'}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-primary-700 transition hover:bg-parchment-200 dark:text-parchment-100 dark:hover:bg-primary-800"
+              >
+                {full ? <CompressIcon /> : <ExpandIcon />}
+              </button>
+            </div>
           </div>
 
-          <div ref={scrollRef} aria-live="polite" className="h-[44vh] min-h-[240px] space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
-            {lines.length === 0 && !interim && (
-              <p className="pt-10 text-center text-sm text-primary-500 dark:text-parchment-300">
-                {listening
-                  ? 'En écoute… la traduction apparaît dès les premières paroles.'
-                  : 'Appuie sur Démarrer, puis approche le téléphone de la voix de l\'imam.'}
-              </p>
-            )}
-            {lines.map((line) => (
-              <p
-                key={line.id}
-                dir="auto"
-                className={cn(
-                  'text-xl leading-relaxed transition-colors sm:text-2xl',
-                  line.id === lastId
-                    ? 'font-medium text-primary-900 dark:text-parchment-50'
-                    : 'text-primary-600 dark:text-parchment-300'
-                )}
+          <div className={cn('relative', full && 'min-h-0 flex-1')}>
+            <div
+              ref={scrollRef}
+              onScroll={onScroll}
+              aria-live="polite"
+              className={cn(
+                'space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6',
+                full ? 'h-full' : 'h-[44vh] min-h-[240px]'
+              )}
+            >
+              {lines.length === 0 && !interim && (
+                <p className="pt-10 text-center text-sm text-primary-500 dark:text-parchment-300">
+                  {listening
+                    ? 'En écoute… la traduction apparaît dès les premières paroles.'
+                    : 'Appuie sur Démarrer, puis approche le téléphone de la voix de l\'imam.'}
+                </p>
+              )}
+              {lines.map((line) => (
+                <p
+                  key={line.id}
+                  dir="auto"
+                  className={cn(
+                    'leading-relaxed transition-colors',
+                    full ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl',
+                    line.id === lastId
+                      ? 'font-medium text-primary-900 dark:text-parchment-50'
+                      : 'text-primary-600 dark:text-parchment-300'
+                  )}
+                >
+                  {line.pending ? (
+                    <span className="inline-flex gap-1.5 py-2" aria-label="Traduction en cours">
+                      {[0, 150, 300].map((delay) => (
+                        <span key={delay} className="h-2 w-2 animate-bounce rounded-full bg-gold-500" style={{ animationDelay: `${delay}ms` }} />
+                      ))}
+                    </span>
+                  ) : line.text}
+                </p>
+              ))}
+              {interim && (
+                <p dir="rtl" className="font-arabic text-lg leading-loose text-primary-400 dark:text-parchment-400">{interim}</p>
+              )}
+            </div>
+
+            {!pinned && (
+              <button
+                onClick={backToLive}
+                className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary-700 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-800 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400"
               >
-                {line.pending ? (
-                  <span className="inline-flex gap-1.5 py-2" aria-label="Traduction en cours">
-                    {[0, 150, 300].map((delay) => (
-                      <span key={delay} className="h-2 w-2 animate-bounce rounded-full bg-gold-500" style={{ animationDelay: `${delay}ms` }} />
-                    ))}
-                  </span>
-                ) : line.text}
-              </p>
-            ))}
-            {interim && (
-              <p dir="rtl" className="font-arabic text-lg leading-loose text-primary-400 dark:text-parchment-400">{interim}</p>
+                <ArrowDownIcon />
+                {listening ? 'Revenir au direct' : 'Aller à la fin'}
+              </button>
             )}
           </div>
         </section>
@@ -467,6 +679,16 @@ export default function KhoutbaPage() {
                 </svg>
               )}
               {listening ? 'Arrêter' : 'Démarrer la traduction'}
+            </button>
+          )}
+          {canDownload && (
+            <button
+              onClick={download}
+              disabled={finishing}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-gold-500 px-6 py-3 text-base font-semibold text-primary-800 transition hover:bg-gold-50 disabled:opacity-60 dark:text-gold-300 dark:hover:bg-primary-800"
+            >
+              <DownloadIcon />
+              {finishing ? 'Traduction des dernières phrases…' : 'Télécharger la khoutba'}
             </button>
           )}
         </div>
