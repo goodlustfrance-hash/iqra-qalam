@@ -4,8 +4,16 @@ import { useT } from '@/lib/i18n/context'
 import { ShareButton } from './ShareButton'
 import { InstallButton } from './InstallButton'
 
+const dedication = {
+  fr: 'Je crée Iqra & Qalam de tout mon cœur, en mémoire de nos défunts et pour toutes celles et ceux qui souffrent dans ce monde.',
+  en: 'I create Iqra & Qalam with all my heart, in memory of our departed loved ones and for everyone who suffers in this world.',
+  es: 'Creo Iqra & Qalam con todo mi corazón, en memoria de nuestros seres queridos fallecidos y por todas las personas que sufren en este mundo.',
+  id: 'Saya membuat Iqra & Qalam dengan sepenuh hati, untuk mengenang orang-orang tercinta yang telah berpulang dan untuk semua yang menderita di dunia ini.',
+  zh: '我用心创作 Iqra & Qalam，缅怀我们逝去的亲人，也将它献给世间所有正在受苦的人。',
+}
+
 export function Footer() {
-  const { t } = useT()
+  const { t, lang } = useT()
   if (usePathname() === '/mathourat') return null
   return (
     <footer className="mt-16 border-t border-parchment-200 bg-parchment-50/40 py-10 dark:border-primary-800 dark:bg-primary-950/40">
@@ -53,6 +61,12 @@ export function Footer() {
         <div className="mt-5 flex items-center justify-center gap-3">
           <span className="h-px w-16 bg-gradient-to-r from-transparent via-gold-500/40 to-transparent" />
         </div>
+        <p lang={lang} className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-primary-800 dark:text-parchment-100">
+          {dedication[lang]} <span aria-hidden className="text-rose-600 dark:text-rose-300">♥</span>
+        </p>
+        <a href="https://software4u.cloud" className="mt-2 inline-block py-2 text-sm text-primary-800 underline-offset-4 hover:underline dark:text-gold-300">
+          <strong>Software4u</strong> · software4u.cloud
+        </a>
       </div>
     </footer>
   )

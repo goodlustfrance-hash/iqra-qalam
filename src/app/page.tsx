@@ -5,16 +5,34 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { getAllSurahs, getAyah } from '@/lib/quran-api'
 import { Header } from '@/components/Header'
+import { HomeProgress } from '@/components/HomeProgress'
+import passages from '@/data/mathourat.json'
+import duas from '@/data/citadelle/duas.json'
+import { recitationPlan } from '@/lib/citadelle-repetitions'
 import { getVerseOfDayNumber } from '@/lib/verse-of-day'
 import { DEFAULT_RECITER, getTranslationForLang } from '@/lib/constants'
 import { translations, type Lang } from '@/lib/i18n/translations'
 
 export const dynamic = 'force-dynamic'
 
-const periodNames = {
-  fr: ['Matin', 'Soir'], en: ['Morning', 'Evening'], es: ['Mañana', 'Tarde'],
-  id: ['Pagi', 'Petang'], zh: ['早晨', '傍晚'],
+// Send only counter keys and targets to the homepage, not the full readings.
+function goalsFor(period: 'morning' | 'evening' | 'day') {
+  return duas['27'].flatMap(({ id }) => {
+    const plan = recitationPlan(id)
+    if (plan.period !== period && !(plan.period === 'both' && period !== 'day')) return []
+    const targets = plan.steps.flatMap(([, n]) => n === null ? [] : [n])
+    return targets.length ? [{ key: id + '-' + period, targets }] : []
+  })
 }
+
+function passagesFor(period: 'morning' | 'evening') {
+  return passages.flatMap(({ repeat }, i) => {
+    const target = repeat[period]
+    return target ? [{ key: period + i, targets: [target] }] : []
+  })
+}
+const citadelle = { scope: 'citadelle:' + duas['27'][0].id, morning: goalsFor('morning'), evening: goalsFor('evening'), day: goalsFor('day') }
+const mathourat = { scope: 'mathourat', morning: passagesFor('morning'), evening: passagesFor('evening') }
 
 const invocationNews = {
   fr: ['Nouveautés', 'Tes invocations au quotidien', 'Écoute mot à mot et suis la phonétique surlignée sous chaque mot arabe. Connecte-toi pour retrouver tes compteurs sur tous tes appareils.', 'Matin et soir', 'Citadelle du musulman', '267 invocations et leurs bienfaits'],
@@ -82,14 +100,7 @@ export default async function HomePage() {
                   <span className="flex justify-between gap-2 font-semibold text-gold-200">{name}<span aria-hidden>→</span></span>
                   <span className="text-sm text-parchment-100">{description}</span>
                 </Link>
-                <div className="grid grid-cols-2 gap-2 text-center text-sm font-semibold">
-                  {['matin', 'soir'].map((period, i) => (
-                    <Link key={period} href={reader + '#' + period} aria-label={name + ' · ' + periodNames[lang][i]}
-                      className={`flex min-h-11 items-center justify-center gap-1 rounded-lg transition hover:brightness-110 ${i ? 'bg-indigo-950 text-indigo-50 ring-1 ring-inset ring-indigo-400' : 'bg-amber-100 text-amber-950'}`}>
-                      <span aria-hidden className="text-lg">{i ? '☾' : '☀'}</span>{periodNames[lang][i]}
-                    </Link>
-                  ))}
-                </div>
+                <HomeProgress lang={lang} name={name} reader={reader} goals={href === '/mathourat' ? mathourat : citadelle} />
               </div>
             ))}
           </div>
