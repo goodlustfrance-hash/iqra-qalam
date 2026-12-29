@@ -135,7 +135,7 @@ export function Grading({ recording, lang, verse }: { recording: string; lang: L
             {i > 0 && <strong>{separate ? related[lang] : other[lang]}</strong>}
             <DegreeBadge tone={tone[grade]}>{degree[grade][lang]}</DegreeBadge>
             <span>{author}</span>
-            {review.opinions.findIndex(item => item.url === url) === i &&
+            {!url.includes('sunnah.com/hisn:') && review.opinions.findIndex(item => item.url === url) === i &&
               <a className="text-xs underline underline-offset-2" href={url}>{sourceLabel[lang]}</a>}
           </div>
         ))}

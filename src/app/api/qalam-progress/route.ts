@@ -9,6 +9,11 @@ export async function POST(req: Request) {
   const userId = (await getServerSession(authOptions))?.user?.id
   if (!userId) return NextResponse.json({}, { status: 401 })
   const body = await jsonBody(req)
+  if (body?.preview === true && body.account === userId) {
+    const row = await prisma.qalamProgress.findUnique({ where: { userId } })
+    const { stars, steps } = row ? JSON.parse(row.payload) : blankProgress()
+    return NextResponse.json({ stars, steps }, { headers: { 'Cache-Control': 'private, no-store' } })
+  }
   if (!body || body.account !== userId || !validProgress(body.progress)) {
     return NextResponse.json({}, { status: 400 })
   }

@@ -1,11 +1,11 @@
 import type { Lang } from '@/lib/i18n/translations'
 
 const labels = {
-  fr: ['Sources du texte', 'Coran', 'extrait', 'formulation proche'],
-  en: ['Text sources', 'Quran', 'excerpt', 'similar wording'],
-  es: ['Fuentes del texto', 'Corán', 'fragmento', 'formulación similar'],
-  id: ['Sumber teks', 'Al-Qur’an', 'kutipan', 'redaksi serupa'],
-  zh: ['文本出处', '古兰经', '节选', '相近表述'],
+  fr: ['Coran', 'extrait', 'formulation proche'],
+  en: ['Quran', 'excerpt', 'similar wording'],
+  es: ['Corán', 'fragmento', 'formulación similar'],
+  id: ['Al-Qur’an', 'kutipan', 'redaksi serupa'],
+  zh: ['古兰经', '节选', '相近表述'],
 }
 
 type Citation = { id: string; url?: string; variant?: boolean; excerpt?: boolean }
@@ -37,7 +37,7 @@ export function References({ passage, lang }: {
   passage: { recording: string; ref?: string; source?: string }
   lang: Lang
 }) {
-  const [title, quran, excerpt, variant] = labels[lang]
+  const [quran, excerpt, variant] = labels[lang]
   const blessing = passage.recording === 'salat-ala-sayyidina-muhammad.mp3'
   const verse = blessing ? '33:56' : passage.ref
   const citation: Citation | undefined = readings[passage.recording] ??
@@ -46,7 +46,6 @@ export function References({ passage, lang }: {
   const link = 'font-medium underline underline-offset-2'
   return (
     <div lang={lang} className="mt-4 border-t border-parchment-200 pt-3 text-sm leading-relaxed dark:border-primary-700">
-      <h3 className="font-semibold">{title}</h3>
       {verse && (
         <a className={link} href={'https://quran.com/' + verse.split('-')[0].replace(':', '/')}>
           {quran} {verse}{verse === '9:129' && ' (' + excerpt + ')'}
@@ -54,9 +53,7 @@ export function References({ passage, lang }: {
       )}
       {verse && citation && ' · '}
       {citation && <>
-        <a className={link} href={citation.url ?? 'https://sunnah.com/' + citation.id}>
-          {citation.url ? citation.id : books[book] + ' ' + number}
-        </a>
+        {citation.url ? <a className={link} href={citation.url}>{citation.id}</a> : books[book] + ' ' + number}
         {citation.variant && ' (' + variant + ')'}
         {citation.excerpt && ' (' + excerpt + ')'}
       </>}

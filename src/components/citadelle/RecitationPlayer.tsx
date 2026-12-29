@@ -36,7 +36,7 @@ function Grading({ grading }: { grading: CitadelleDua['grading'] }) {
       </div>
       <p className="mt-1">
         {authority ? `Selon ${authority} · ` : 'Sahîh · '}
-        <a className={link} href={url}>{label}</a>
+        {url.includes('sunnah.com/hisn:') ? label : <a className={link} href={url}>{label}</a>}
       </p>
       {note && <p className="mt-1">{note}</p>}
       {other && <p className="mt-1"><strong>Autre avis</strong> · {other}</p>}
@@ -113,7 +113,7 @@ const Repetitions = memo(function Repetitions({ dua, selected, values, update, r
         )
       })}
       {note && <p className="leading-relaxed">{note}{' '}
-        {source && <a className="underline underline-offset-2" href={source[1]}>{source[0]}</a>}
+        {source && (source[1].includes('sunnah.com/hisn:') ? source[0] : <a className="underline underline-offset-2" href={source[1]}>{source[0]}</a>)}
       </p>}
     </section>
   )
@@ -138,13 +138,7 @@ const Translation = memo(function Translation({ dua }: { dua: CitadelleDua }) {
         </p>
       </div>
       <Grading grading={dua.grading} />
-      <div className="mt-4 border-t border-parchment-200 pt-3 text-sm leading-relaxed dark:border-primary-700">
-        <h3 className="font-semibold">Sources du texte</h3>
-        <p>{dua.reference}</p>
-        <a className="font-medium underline underline-offset-2" href={`https://sunnah.com/hisn:${dua.id}`}>
-          Hisn al-Muslim n° {dua.id}
-        </a>
-      </div>
+      <p className="mt-2 text-sm leading-relaxed">{dua.reference}</p>
     </>
   )
 })

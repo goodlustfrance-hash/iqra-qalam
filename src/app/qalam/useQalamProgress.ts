@@ -22,7 +22,7 @@ function save(key: string, progress: QalamProgress) {
   } catch { return false }
 }
 
-export function useQalamProgress(account?: string) {
+export function useQalamProgress(account?: string, preview = false) {
   const key = account ? 'iqra:qalam:v2:user:' + account : guest
   const [progress, setProgress] = useState(blankProgress)
   const [status, setStatus] = useState<Status>('loading')
@@ -44,7 +44,7 @@ export function useQalamProgress(account?: string) {
     } catch {}
     // Import the unclaimed device progress just once, before removing its old keys.
     if (account) initial = mergeProgress(initial, read(guest))
-    if (save(key, initial)) {
+    if (!preview && save(key, initial)) {
       try {
         localStorage.removeItem(legacy)
         if (account) localStorage.removeItem(guest)
@@ -61,7 +61,7 @@ export function useQalamProgress(account?: string) {
         return old?.at !== page.at || old.text !== page.text || old.ink !== page.ink
       }))
       const known = Object.fromEntries(Object.entries(confirmed).map(([id, page]) => [id, page.at]))
-      const body = JSON.stringify({ account, progress: { ...current.current, pages }, known })
+      const body = JSON.stringify(preview ? { account, preview } : { account, progress: { ...current.current, pages }, known })
       return fetch('/api/qalam-progress', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body, keepalive: new Blob([body]).size < 60000, signal: AbortSignal.timeout(12000),
@@ -86,7 +86,7 @@ export function useQalamProgress(account?: string) {
           const merged = mergeProgress(mergeProgress(current.current, read(key)), remote)
           if (JSON.stringify(merged) !== JSON.stringify(current.current)) {
             current.current = merged
-            save(key, merged)
+            if (!preview) save(key, merged)
             setProgress(merged)
           }
         } while (queued && active)
@@ -123,7 +123,7 @@ export function useQalamProgress(account?: string) {
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [account, key])
+  }, [account, key, preview])
 
   function update(changes: Record<string, number>, star?: string,
     edits: Record<string, { text: string, ink?: string }> = {}) {

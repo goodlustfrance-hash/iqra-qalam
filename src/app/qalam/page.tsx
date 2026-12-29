@@ -190,7 +190,7 @@ function Workshop({ account }: { account?: string }) {
           {writing && <>
             <p className="mb-3 text-sm">{mode===0?'Regarde le geste, puis suis le trait doré avec ton doigt ou ton stylet.':'Recopie les lettres liées, sans les voyelles brèves. Garde les points des lettres.'} Masque ensuite le modèle pour réessayer de mémoire.</p>
             <CalligraphyCanvas guideLetter={prompt} paths={mode===0?strokes[letter.char]:undefined} onSuccess={reward}
-              ink={pages?.[id]?.ink ?? ''} onInk={ink=>update({},undefined,{[id]:{text:mode===3?custom:'',ink}})} />
+              ink={pages?.[id]?.ink ?? ''} onInk={ink=>update({mode},undefined,{[id]:{text:mode===3?custom:'',ink}})} />
             <p className="mt-3 text-xs opacity-80">Le repère de tracé compare la forme et la position au modèle. Il ne juge ni le style ni la grammaire.</p>
             {mode!==3 && stars.includes(id) && <button className={cn(outline,active,'mt-4 w-full')} onClick={()=>select((index+1)%count)}>★ Exercice suivant →</button>}
           </>}
