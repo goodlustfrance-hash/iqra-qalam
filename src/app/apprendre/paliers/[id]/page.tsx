@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
@@ -41,7 +41,7 @@ export default function PalierPage({ params }: { params: { id: string } }) {
 
   // Une fois le palier validé, la vérification n'est plus une condition :
   // revenir relire une leçon acquise ne doit pas obliger à refaire un test.
-  const [verifie, setVerifie] = useState(false)
+  const [verifie, setVerifie] = useLessonState('verifie', false)
 
   if (!palier) {
     return (

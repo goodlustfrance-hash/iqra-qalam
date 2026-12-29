@@ -1,4 +1,5 @@
 'use client'
+import { useLessonState } from '@/store/LearningProvider'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
@@ -25,14 +26,15 @@ export default function QuizPage() {
   const { t } = useT()
   const setBestQuizScore = useLearningStore((s) => s.setBestQuizScore)
   const bestQuizScore = useLearningStore((s) => s.bestQuizScore)
-  const [questions, setQuestions] = useState<Question[]>([])
-  const [current, setCurrent] = useState(0)
+  const [questions, setQuestions] = useLessonState<Question[]>('questions', [])
+  const [next, setCurrent] = useLessonState('current', 0)
   const [selected, setSelected] = useState<number | null>(null)
-  const [score, setScore] = useState(0)
-  const [done, setDone] = useState(false)
+  const [score, setScore] = useLessonState('score', 0)
+  const [done, setDone] = useLessonState('done', false)
 
-  useEffect(() => { setQuestions(generateQuestions(10)) }, [])
+  useEffect(() => { if (!questions.length) setQuestions(generateQuestions(10)) }, [])
 
+  const current = selected === null ? next : done ? next : Math.max(0,next-1)
   const q = questions[current]
   const total = questions.length
 
@@ -41,17 +43,16 @@ export default function QuizPage() {
     setSelected(idx)
     const ok = idx === q.correct
     if (ok) setScore((s) => s + 1)
-    setTimeout(() => {
-      if (current >= total - 1) { setBestQuizScore(score + (ok ? 1 : 0)); setDone(true) }
-      else { setCurrent((c) => c + 1); setSelected(null) }
-    }, 1100)
+    if (current >= total - 1) { setBestQuizScore(score + (ok ? 1 : 0)); setDone(true) }
+    else setCurrent(current + 1)
+    setTimeout(() => setSelected(null), 1100)
   }
 
   const restart = () => { setQuestions(generateQuestions(10)); setCurrent(0); setSelected(null); setScore(0); setDone(false) }
 
   if (!q) return <><Header /><main className="mx-auto max-w-2xl px-6 py-16 text-center"><p className="text-primary-600 dark:text-parchment-200">{t('common.loading')}</p></main></>
 
-  if (done) {
+  if (done && selected === null) {
     const pct = Math.round((score / total) * 100)
     const emoji = pct >= 90 ? '🌟' : pct >= 70 ? '👏' : pct >= 50 ? '👍' : '📚'
     const msg = pct >= 90 ? t('quiz.excellent') : pct >= 70 ? t('quiz.great') : pct >= 50 ? t('quiz.good') : t('quiz.keepGoing')

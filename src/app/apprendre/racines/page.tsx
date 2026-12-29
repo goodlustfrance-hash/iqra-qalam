@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 
 export default function RacinesPage() {
   const { t } = useT()
-  const [selectedIdx, setSelectedIdx] = useState(0)
-  const selected = ROOTS[selectedIdx]
+  const [selectedIdx, setSelectedIdx] = useLessonState('selectedIdx', 0)
+  const selected = ROOTS[selectedIdx] ?? ROOTS[0]
 
   return (
     <>

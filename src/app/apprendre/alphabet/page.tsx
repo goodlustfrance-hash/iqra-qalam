@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 export default function AlphabetPage() {
   const { t } = useT()
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
+  const [selectedIdx, setSelectedIdx] = useLessonState<number | null>('selectedIdx', null)
   const learnedLetters = useLearningStore((s) => s.learnedLetters)
   const markLearned = useLearningStore((s) => s.markLetterLearned)
   const unmark = useLearningStore((s) => s.unmarkLetter)

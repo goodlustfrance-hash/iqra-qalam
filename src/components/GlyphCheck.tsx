@@ -1,4 +1,5 @@
 'use client'
+import { useLessonState } from '@/store/LearningProvider'
 import { useState } from 'react'
 import { ARABIC_ALPHABET } from '@/lib/arabic-alphabet'
 import { glyphInfo } from '@/lib/learn-data/paliers'
@@ -69,9 +70,9 @@ export function GlyphCheck({
   onPass: () => void
 }) {
   const [questions] = useState(() => buildQuestions(glyphs))
-  const [i, setI] = useState(0)
+  const [i, setI] = useLessonState('glyph', 0)
   const [chosen, setChosen] = useState<number | null>(null)
-  const [redo, setRedo] = useState(false)
+  const [redo, setRedo] = useLessonState('redo', false)
 
   const fini = i >= questions.length
 
@@ -114,11 +115,8 @@ export function GlyphCheck({
       // que la question suivante ne la remplace.
       setTimeout(() => {
         setChosen(null)
-        setI((v) => {
-          const suivant = v + 1
-          if (suivant >= questions.length) onPass()
-          return suivant
-        })
+        setI(i+1)
+        if (i+1 >= questions.length) onPass()
       }, 700)
     }
   }

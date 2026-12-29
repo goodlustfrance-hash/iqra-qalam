@@ -1,61 +1,13 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { useLearning } from './LearningProvider'
 import { PALIERS } from '@/lib/learn-data/paliers'
 
-interface PaliersState {
-  completed: Set<number>
-  complete: (id: number) => void
-  uncomplete: (id: number) => void
-  reset: () => void
+export function usePaliersStore<T>(select:(state:{completed:Set<number>,complete:(id:number)=>void})=>T) {
+  const {data,change}=useLearning()
+  return select({
+    completed:new Set(data.completed),
+    complete:id=>change(d=>{if (!d.completed.includes(id)) d.completed=[...d.completed,id]})
+  })
 }
-
-export const usePaliersStore = create<PaliersState>()(
-  persist(
-    (set) => ({
-      completed: new Set(),
-      complete: (id) =>
-        set((s) => {
-          const next = new Set(s.completed)
-          next.add(id)
-          return { completed: next }
-        }),
-      uncomplete: (id) =>
-        set((s) => {
-          const next = new Set(s.completed)
-          next.delete(id)
-          return { completed: next }
-        }),
-      reset: () => set({ completed: new Set() }),
-    }),
-    {
-      name: 'iqra-paliers',
-      // Même sérialisation manuelle que learning-store : JSON ne sait pas
-      // encoder un Set, il faut passer par un tableau dans les deux sens.
-      storage: {
-        getItem: (name) => {
-          const str = localStorage.getItem(name)
-          if (!str) return null
-          const parsed = JSON.parse(str)
-          if (parsed.state?.completed) {
-            parsed.state.completed = new Set(parsed.state.completed)
-          }
-          return parsed
-        },
-        setItem: (name, value) => {
-          const toStore = {
-            ...value,
-            state: {
-              ...value.state,
-              completed: Array.from(value.state.completed as Set<number>),
-            },
-          }
-          localStorage.setItem(name, JSON.stringify(toStore))
-        },
-        removeItem: (name) => localStorage.removeItem(name),
-      },
-    }
-  )
-)
 
 /**
  * Palier le plus haut débloqué : le suivant du dernier validé.

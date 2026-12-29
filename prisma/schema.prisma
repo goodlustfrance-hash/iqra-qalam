@@ -26,6 +26,14 @@ model User {
   progress      ReadingProgress?
   dailyCounters DailyCounter[]
   qalam         QalamProgress?
+  learning      LearningProgress?
+}
+
+model LearningProgress {
+  userId   String @id
+  revision Int @default(0)
+  payload  String
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model QalamProgress {

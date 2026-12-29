@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -30,7 +31,7 @@ function generateSyllables(): Syllable[] {
 
 export default function SyllablesPage() {
   const { t } = useT()
-  const [mode, setMode] = useState<'discover' | 'quiz'>('discover')
+  const [mode, setMode] = useLessonState<'discover' | 'quiz'>('mode', 'discover')
   const syllables = generateSyllables()
 
   return (
@@ -71,16 +72,17 @@ function DiscoverMode({ syllables }: { syllables: Syllable[] }) {
 
 function QuizMode({ syllables }: { syllables: Syllable[] }) {
   const { t } = useT()
-  const [current, setCurrent] = useState(() => Math.floor(Math.random() * syllables.length))
+  const [current, setCurrent] = useLessonState('current', () => Math.floor(Math.random() * syllables.length))
   const [selected, setSelected] = useState<number | null>(null)
-  const [score, setScore] = useState({ correct: 0, total: 0 })
+  const [score, setScore] = useLessonState('score', { correct: 0, total: 0 })
   const q = syllables[current]
 
-  const options = (() => {
+  useEffect(() => { setCurrent(current) }, [])
+  const options = useMemo(() => {
     const set = new Set<number>([current])
     while (set.size < 4) set.add(Math.floor(Math.random() * syllables.length))
     return Array.from(set).sort(() => Math.random() - 0.5)
-  })()
+  }, [current, syllables.length])
 
   const handleSelect = (idx: number) => {
     if (selected !== null) return

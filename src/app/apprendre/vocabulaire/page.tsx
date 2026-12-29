@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 
 export default function VocabulairePage() {
   const { t } = useT()
-  const [revealed, setRevealed] = useState<Set<number>>(new Set())
-  const [showAll, setShowAll] = useState(false)
+  const [revealed, setRevealed] = useLessonState<Set<number>>('revealed', new Set())
+  const [showAll, setShowAll] = useLessonState('showAll', false)
 
   const toggleReveal = (i: number) => setRevealed((prev) => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n })
 

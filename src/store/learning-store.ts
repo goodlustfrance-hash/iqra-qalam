@@ -1,60 +1,20 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { useLearning } from './LearningProvider'
 
-interface LearningState {
-  learnedLetters: Set<number>
-  bestQuizScore: number
-  markLetterLearned: (index: number) => void
-  unmarkLetter: (index: number) => void
-  setBestQuizScore: (score: number) => void
-  reset: () => void
+export function learned(data: Record<string,number>) {
+  return new Set(Object.keys(data).filter(k=>data[k]>0).map(Number))
 }
 
-export const useLearningStore = create<LearningState>()(
-  persist(
-    (set) => ({
-      learnedLetters: new Set(),
-      bestQuizScore: 0,
-      markLetterLearned: (index) =>
-        set((s) => {
-          const next = new Set(s.learnedLetters)
-          next.add(index)
-          return { learnedLetters: next }
-        }),
-      unmarkLetter: (index) =>
-        set((s) => {
-          const next = new Set(s.learnedLetters)
-          next.delete(index)
-          return { learnedLetters: next }
-        }),
-      setBestQuizScore: (score) =>
-        set((s) => ({ bestQuizScore: Math.max(s.bestQuizScore, score) })),
-      reset: () => set({ learnedLetters: new Set(), bestQuizScore: 0 }),
-    }),
-    {
-      name: 'iqra-learning',
-      storage: {
-        getItem: (name) => {
-          const str = localStorage.getItem(name)
-          if (!str) return null
-          const parsed = JSON.parse(str)
-          if (parsed.state?.learnedLetters) {
-            parsed.state.learnedLetters = new Set(parsed.state.learnedLetters)
-          }
-          return parsed
-        },
-        setItem: (name, value) => {
-          const toStore = {
-            ...value,
-            state: {
-              ...value.state,
-              learnedLetters: Array.from(value.state.learnedLetters as Set<number>),
-            },
-          }
-          localStorage.setItem(name, JSON.stringify(toStore))
-        },
-        removeItem: (name) => localStorage.removeItem(name),
-      },
-    }
-  )
-)
+export function useLearningStore<T>(select:(state:{
+  learnedLetters:Set<number>, bestQuizScore:number, markLetterLearned:(index:number)=>void,
+  unmarkLetter:(index:number)=>void, setBestQuizScore:(score:number)=>void
+})=>T) {
+  const {data,change}=useLearning()
+  function mark(index:number,sign:number) {
+    change(d=>{d.letters[index]=sign*Math.max(Date.now(),Math.abs(d.letters[index] ?? 0)+1)})
+  }
+  return select({
+    learnedLetters:learned(data.letters), bestQuizScore:data.best,
+    markLetterLearned:i=>mark(i,1), unmarkLetter:i=>mark(i,-1),
+    setBestQuizScore:score=>change(d=>{d.best=Math.max(d.best,score)})
+  })
+}

@@ -1,5 +1,6 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
+import { useMemo } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -15,8 +16,8 @@ export default function MotsPage() {
     return [t('common.all'), ...Array.from(set)]
   }, [t])
 
-  const [category, setCategory] = useState(t('common.all'))
-  const [revealed, setRevealed] = useState<Set<number>>(new Set())
+  const [category, setCategory] = useLessonState('category', t('common.all'))
+  const [revealed, setRevealed] = useLessonState<Set<number>>('revealed', new Set())
 
   const filtered = COMMON_WORDS.map((w, i) => ({ ...w, originalIdx: i })).filter((w) => category === t('common.all') || w.category === category)
 

@@ -1,4 +1,5 @@
 'use client'
+import { useLessonState } from '@/store/LearningProvider'
 import { useState } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
@@ -9,9 +10,9 @@ import { cn } from '@/lib/utils'
 
 export default function LettresSolairesPage() {
   const { t } = useT()
-  const [quiz, setQuiz] = useState<{ letter: string; correct: 'solar' | 'lunar' } | null>(null)
+  const [quiz, setQuiz] = useLessonState<{ letter: string; correct: 'solar' | 'lunar' } | null>('quiz', null)
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)
-  const [score, setScore] = useState({ correct: 0, total: 0 })
+  const [score, setScore] = useLessonState('score', { correct: 0, total: 0 })
 
   const startQuiz = () => {
     const all = [...SOLAR_LETTERS, ...LUNAR_LETTERS]

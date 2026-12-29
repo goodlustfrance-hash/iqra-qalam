@@ -7,6 +7,7 @@ import { getAllSurahs, getAyah } from '@/lib/quran-api'
 import { Header } from '@/components/Header'
 import { HomeProgress } from '@/components/HomeProgress'
 import { HomeQalam } from '@/components/HomeQalam'
+import { HomeLearning } from '@/components/HomeLearning'
 import passages from '@/data/mathourat.json'
 import duas from '@/data/citadelle/duas.json'
 import { recitationPlan } from '@/lib/citadelle-repetitions'
@@ -108,6 +109,7 @@ export default async function HomePage() {
         </section>
 
         <HomeQalam lang={lang} />
+        <HomeLearning lang={lang} />
 
         {verseOfDay && (
           <Link href={`/coran/${verseOfDay.surahNumber}#ayah-${verseOfDay.ayahNumber - 1}`} className="mb-8 block w-full max-w-2xl rounded-xl border border-gold-300 bg-white/60 p-6 text-left transition hover:border-gold-400 hover:shadow-md dark:border-gold-600 dark:bg-primary-900/50 dark:hover:border-gold-500 dark:hover:bg-primary-900">

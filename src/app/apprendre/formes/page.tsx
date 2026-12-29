@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { AudioButton } from '@/components/AudioButton'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 export default function FormesPage() {
   const { t } = useT()
-  const [selectedIdx, setSelectedIdx] = useState(0)
+  const [selectedIdx, setSelectedIdx] = useLessonState('selectedIdx', 0)
   const selected = ARABIC_ALPHABET[selectedIdx]
   const forms = getLetterForms(selected)
 

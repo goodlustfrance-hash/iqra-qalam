@@ -1,12 +1,12 @@
 'use client'
-import { useState } from 'react'
+import { useLessonState } from '@/store/LearningProvider'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
 import { ASMA_ALLAH } from '@/lib/learn-data/asma-allah'
 import { PlayButton } from '@/components/PlayButton'
 
 export default function AsmaAllahPage() {
-  const [expanded, setExpanded] = useState<number | null>(null)
+  const [expanded, setExpanded] = useLessonState<number | null>('expanded', null)
 
   return (
     <>
