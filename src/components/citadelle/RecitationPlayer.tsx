@@ -9,6 +9,7 @@ import { DegreeBadge } from './DegreeBadge'
 import { WordAudio } from './WordAudio'
 import { useDailyProgress } from '@/lib/useDailyProgress'
 import { ProgressStatus } from '@/components/ProgressStatus'
+import { PeriodPreview } from '@/components/PeriodPreview'
 
 type Mode = 'chapter' | 'dua' | 'sequence' | 'word'
 interface Playback {
@@ -285,9 +286,9 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
             ))}
           </div>
         )}
-        {timed && <p aria-live="polite" className="mb-3 font-semibold">
-          {duas.length} fiches du {selected === 'morning' ? 'matin' : 'soir'} · <a className="underline underline-offset-2" href="#dua-77">Voir la première formule adaptée</a>
-        </p>}
+        {timed && <PeriodPreview evening={selected === 'evening'}
+          action={selected === 'morning' ? 'Voir la première formule du matin' : 'Voir la première formule du soir'}
+          onClick={() => document.getElementById('dua-77')?.scrollIntoView({ block: 'start' })} />}
         {duas.length > 1 && (
           <button disabled={timed && !progressToday.ready} className={cn(primary, 'mb-3')} onClick={() => playback?.mode === 'chapter' ? toggle() : recite(0, 'chapter')}>
             {playback?.mode === 'chapter' ? command : timed ? (selected === 'morning' ? '▶ Écouter les invocations du matin' : '▶ Écouter les invocations du soir') : '▶ Écouter tout le chapitre'}

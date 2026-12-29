@@ -12,6 +12,7 @@ import { Grading } from './Grading'
 import { useDailyProgress } from '@/lib/useDailyProgress'
 
 import { ProgressStatus } from '@/components/ProgressStatus'
+import { PeriodPreview } from '@/components/PeriodPreview'
 
 const mosque = 'https://mathurat.mosquee-creteil.fr'
 const introduction = {
@@ -289,11 +290,13 @@ export default function Reader() {
           {Object.entries(LANGUAGES).map(([l, value]) => <option value={l} key={l}>{value.label}</option>)}
         </select>
       </div>
-      <button disabled={!ready} className="mt-3 text-sm font-semibold underline underline-offset-4" onClick={() => go(firstVariant)}>
-        {namesByPeriod[evening ? 6 : 5]} ↓
-      </button>
+      <PeriodPreview evening={evening} lang={lang} action={namesByPeriod[evening ? 6 : 5]}
+        onClick={() => {
+          update(position, firstVariant)
+          document.getElementById('passage')?.scrollIntoView({ block: 'start' })
+        }} />
     </div>
-    <article className="rounded-3xl border border-parchment-200 bg-white/80 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-6">
+    <article id="passage" className="scroll-mt-24 rounded-3xl border border-parchment-200 bg-white/80 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-6">
       <p aria-live="polite" className="mb-2 text-center text-sm font-semibold text-primary-700 dark:text-gold-300">
         {evening ? '☾ ' + night : '☀ ' + morning} · {base.evening ? namesByPeriod[evening ? 2 : 1]
           : available(base, !evening) ? namesByPeriod[0] : namesByPeriod[evening ? 4 : 3]}
