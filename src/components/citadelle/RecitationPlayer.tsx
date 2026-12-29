@@ -9,6 +9,7 @@ import { WordAudio } from './WordAudio'
 import { useDailyProgress } from '@/lib/useDailyProgress'
 import { nextUnfinished, type Values } from '@/lib/dailyCounters'
 import { ProgressStatus } from '@/components/ProgressStatus'
+import { ResetCounters } from '@/components/ResetCounters'
 
 type Mode = 'chapter' | 'dua' | 'sequence' | 'word'
 interface Playback {
@@ -251,6 +252,7 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
         )}
         <p>Appuie sur + pour compter. Le repère 1 indique une lecture simple. La lecture libre n’a pas d’objectif chiffré.</p>
         <ProgressStatus status={progressToday.syncStatus} />
+        <ResetCounters book="citadelle" onReset={() => { stop(); window.scrollTo(0,0) }} />
         {timed && !next && <p id="period-complete" tabIndex={-1} className="mt-4 scroll-mt-24 rounded-xl bg-emerald-100 p-4 font-semibold text-emerald-950">
           ✓ Lecture terminée
         </p>}

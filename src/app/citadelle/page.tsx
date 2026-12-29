@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Header } from '@/components/Header'
+import { ResetCounters } from '@/components/ResetCounters'
 import { CITADELLE_CHAPTERS, CITADELLE_TOTAL } from '@/lib/citadelle-index'
 
 // Recherche tolérante : sans accents en français, sans vocalisation en arabe.
@@ -35,6 +36,7 @@ export default function CitadellePage() {
         </div>
 
         <Link href="/citadelle/27" className="mb-5 block rounded-xl bg-amber-50 px-4 py-3 text-center font-semibold text-amber-950 ring-1 ring-amber-400">Invocations quotidiennes →</Link>
+        <ResetCounters book="citadelle" />
         <label className="mb-5 block">
           <span className="sr-only">Chercher un chapitre</span>
           <input

@@ -6,6 +6,7 @@ import { applyChange, unifiedCounts, localDay, type Change, type Values } from '
 
 type Snapshot = {
   day: string
+  generation?: number
   values: Values
   device: string
   seq: number
@@ -17,13 +18,49 @@ const temporary = new Map<string, Snapshot>()
 const running = new Set<string>()
 const eventName = 'iqra-progress'
 const empty: Values = {}
+type Book = 'citadelle' | 'mathourat'
+const markers = new Map<string, number>()
+function markerKey(key: string, day: string) {
+  return key.replace(/:citadelle:\d+$/, ':citadelle') + ':reset:' + day
+}
+function generationFor(key: string, day: string) {
+  const marker = markerKey(key, day)
+  let generation = markers.get(marker) ?? 0
+  try { generation = Math.max(generation, Number(localStorage.getItem(marker)) || 0) } catch {}
+  return generation
+}
+function setGeneration(key: string, day: string, generation: number) {
+  if (generation <= generationFor(key, day)) return
+  const marker = markerKey(key, day)
+  markers.set(marker, generation)
+  try { localStorage.setItem(marker, String(generation)) } catch {}
+  notify(marker, 'local')
+}
+
+export async function resetBook(book: Book, account?: string) {
+  const day = localDay()
+  const key = `iqra:daily:v1:${account ?? 'guest'}:${book}`
+  let generation = generationFor(key,day) + 1
+  if (account) {
+    const response = await fetch('/api/daily-counters', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({account, day, scope:book, reset:true}),
+      signal:AbortSignal.timeout(15000),
+    })
+    if (!response.ok) throw Error('Reset unavailable')
+    generation = (await response.json()).generation
+    if (!Number.isSafeInteger(generation) || generation < 1) throw Error('Invalid generation')
+  }
+  setGeneration(key,day,generation)
+}
 
 function read(key: string): Snapshot {
   const day = localDay()
+  const generation = generationFor(key,day)
   let values: Values = {}
   try {
     const saved = temporary.get(key) ?? JSON.parse(localStorage.getItem(key) ?? 'null')
-    if ((saved?.day === day || saved?.day === new Date().toDateString()) && saved.values &&
+    if ((saved?.day === day || saved?.day === new Date().toDateString()) && (saved.generation ?? 0) === generation && saved.values &&
         typeof saved.values === 'object' && Object.values(saved.values).every(n => Number.isSafeInteger(n) && Number(n) >= 0)) {
       if (saved.device && Array.isArray(saved.changes)) return saved
       values = saved.values
@@ -32,7 +69,7 @@ function read(key: string): Snapshot {
   const device = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')
   // Bring today's old local counters across only where the account has no value.
   const changes: Change[] = Object.entries(values).map(([field, value], i) => ({ field, value, seq: i + 1, mode: 'import' }))
-  return { day, values, device, seq: changes.length, changes, revision: 0 }
+  return { day, generation, values, device, seq: changes.length, changes, revision: 0 }
 }
 
 function save(key: string, snapshot: Snapshot) {
@@ -59,12 +96,21 @@ async function sync(key: string, account: string, scope: string) {
       const changes = sent.changes.slice(0, 200)
       const response = await fetch('/api/daily-counters', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account, scope, day, device, changes }),
+        body: JSON.stringify({ account, scope, day, device, changes, generation: sent.generation ?? 0 }),
         keepalive: true, signal: AbortSignal.timeout(15000),
       })
       if (!response.ok) throw new Error('Sync unavailable')
-      const { values, seq, revision } = await response.json()
+      const { values, seq, revision, generation = 0 } = await response.json()
+      if (localDay() !== day) return
+      if (generation > generationFor(key,day)) {
+        setGeneration(key,day,generation)
+        const fresh = read(key)
+        save(key, { ...fresh, values, revision })
+        notify(key,'synced')
+        break
+      }
       const current = read(key)
+      if (generation < (current.generation ?? 0)) continue
       if (current.day !== day || current.device !== device || revision < current.revision) return
       const pending = current.changes.filter(op => op.seq > seq)
       for (const op of pending) applyChange(values, op)
@@ -100,10 +146,12 @@ export function useDailyProgress(scope: string) {
       timer = window.setTimeout(refresh, midnight.getTime() - now.getTime())
     }
     const onStorage = (event: StorageEvent) => {
+      if (event.key === markerKey(key,localDay())) refresh()
       if (!event.key || event.key === key) display(account ? (read(key).changes.length ? 'waiting' : 'synced') : 'local')
     }
     const onChange = (event: Event) => {
       const { detail } = event as CustomEvent
+      if (detail.key === markerKey(key,localDay())) refresh()
       if (detail.key === key) display(detail.status)
     }
     const poll = window.setInterval(() => {

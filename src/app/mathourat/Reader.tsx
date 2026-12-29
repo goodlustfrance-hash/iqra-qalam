@@ -11,6 +11,7 @@ import { useDailyProgress } from '@/lib/useDailyProgress'
 import { nextUnfinished } from '@/lib/dailyCounters'
 
 import { ProgressStatus } from '@/components/ProgressStatus'
+import { ResetCounters } from '@/components/ResetCounters'
 
 const mosque = 'https://mathurat.mosquee-creteil.fr'
 const introduction = {
@@ -280,6 +281,11 @@ export default function Reader() {
           {Object.entries(LANGUAGES).map(([l, value]) => <option value={l} key={l}>{value.label}</option>)}
         </select>
       </div>
+      <ResetCounters book="mathourat" lang={lang} onReset={() => {
+        claimAudio(null)
+        setIndex(0)
+        window.scrollTo(0,0)
+      }} />
       <label className="mx-auto mt-4 block max-w-lg text-left text-sm font-semibold">
         {chapters[lang][0]}
         <select className="mt-1 block w-full truncate rounded-xl border border-gold-400 bg-white p-3 dark:bg-primary-950"
