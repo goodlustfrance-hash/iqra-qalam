@@ -10,8 +10,27 @@ export function nextUnfinished<T>(items: T[], current: number, unfinished: (item
 }
 export type Change = { seq: number, field: string, value: number, mode: 'set' | 'add' | 'import' }
 
+// Existing daily records may contain two counts for a shared passage.
+// An explicit unified count (including a reset to zero) always takes priority.
+function previousCount(values: Values, field: string) {
+  if (field in values) return values[field]
+  if (!field.includes('reading')) return 0
+  return Math.max(values[field.replace('reading','morning')] ?? 0, values[field.replace('reading','evening')] ?? 0)
+}
+
+export function unifiedCounts(values: Values) {
+  const result = { ...values }
+  for (const field of Object.keys(values)) {
+    if (/^(morning|evening)\d+$|^\d+-(morning|evening)-/.test(field)) {
+      const key = field.replace(/morning|evening/, 'reading')
+      result[key] = previousCount(values,key)
+    }
+  }
+  return result
+}
+
 export function applyChange(values: Values, op: Change) {
-  const previous = values[op.field] ?? 0
+  const previous = previousCount(values,op.field)
   if (op.mode === 'import' && op.field in values) return
   // For increments, value is the ceiling for the selected formula.
   values[op.field] = op.mode === 'add' ? Math.min(previous + 1, op.value) : op.value

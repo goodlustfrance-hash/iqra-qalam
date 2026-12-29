@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import { applyChange, localDay, type Change, type Values } from './dailyCounters'
+import { applyChange, unifiedCounts, localDay, type Change, type Values } from './dailyCounters'
 
 type Snapshot = {
   day: string
@@ -80,7 +80,7 @@ async function sync(key: string, account: string, scope: string) {
   }
 }
 
-export function useDailyProgress(scope: string, periodLinks = false) {
+export function useDailyProgress(scope: string) {
   const { data, status } = useSession()
   const account = data?.user?.id
   const key = status === 'loading' ? '' : `iqra:daily:v1:${account ?? 'guest'}:${scope}`
@@ -137,45 +137,8 @@ export function useDailyProgress(scope: string, periodLinks = false) {
     save(key, snapshot)
     notify(key, account ? 'waiting' : 'local')
     if (account) void sync(key, account, scope)
-    return snapshot.values
+    return unifiedCounts(snapshot.values)
   }, [key, account, scope])
   const ready = !!key && state.key === key
-  useEffect(() => {
-    if (!periodLinks || !ready) return
-    const hash = window.location.hash
-    if (hash === '#matin' || hash === '#soir') {
-      update('evening', Number(hash === '#soir'))
-      window.history.replaceState(window.history.state, '', location.pathname + location.search)
-    }
-  }, [periodLinks, ready, update])
-  return { values: state.key === key ? state.values : empty, update, ready, syncStatus: state.syncStatus }
-}
-
-// Consume the home shortcut once. Later syncs and counter taps must never move the reader.
-export function useResumeReading(
-  progress: ReturnType<typeof useDailyProgress>,
-  targetId: string | undefined,
-  passageIndex?: number,
-) {
-  const { ready, syncStatus, update, values } = progress
-  useEffect(() => {
-    if (!ready || !targetId) return
-    const hash = window.location.hash
-    if (hash !== '#reprendre-matin' && hash !== '#reprendre-soir') return
-    const evening = hash === '#reprendre-soir'
-    if (!!values.evening !== evening) {
-      update('evening', Number(evening))
-      return
-    }
-    if (syncStatus === 'waiting') return
-    const target = document.getElementById(targetId)
-    if (!target) return
-    window.history.replaceState(window.history.state, '', location.pathname + location.search)
-    const position = evening ? 'eveningIndex' : 'morningIndex'
-    if (passageIndex !== undefined && values[position] !== passageIndex) {
-      update(position, passageIndex)
-    }
-    target.focus({ preventScroll: true })
-    target.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [ready, syncStatus, values, update, targetId, passageIndex])
+  return { values: ready ? unifiedCounts(state.values) : empty, update, ready, syncStatus: state.syncStatus }
 }

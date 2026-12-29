@@ -3,8 +3,6 @@ import words from '@/data/citadelle/words.json'
 import clips from '@/data/citadelle/clips.json'
 import timings from '@/data/citadelle/timings.json'
 import benefits from '@/data/citadelle/benefits.json'
-import references from '@/data/citadelle/references.json'
-import gradings from '@/data/citadelle/gradings.json'
 import periods from '@/data/citadelle/periods.json'
 import { recitationPlan, type RecitationPlan } from './citadelle-repetitions'
 import { CITADELLE_CHAPTERS, type CitadelleChapterInfo } from './citadelle-index'
@@ -22,19 +20,6 @@ export interface CitadelleDua {
   ar: string
   words: CitadelleWord[]
   benefit: { text: string; source?: string }
-  reference: string
-  grading: {
-    degree: string
-    authority?: string
-    label: string
-    url: string
-    scope?: string
-    note?: string
-    other?: string
-    collection?: string
-    record?: string
-    opinions?: { name: string, grade: string }[]
-  }
   /** Début, fin en millisecondes et index dans words. */
   cues: number[][]
   fr: string
@@ -61,9 +46,6 @@ const WORDS: Record<string, (string | number)[][]> = words
 const CLIPS: Record<string, number[]> = clips
 const TIMINGS: Record<string, number[][]> = timings
 const BENEFITS: Record<string, CitadelleDua['benefit']> = benefits
-// Repères bibliographiques de l’édition https://sunnah.com/hisn, par numéro de notice.
-const REFERENCES: Record<string, string> = references
-const GRADINGS: Record<string, CitadelleDua['grading']> = gradings
 const PERIODS: Partial<Record<string, typeof periods['77-morning']>> = periods
 
 function periodReading(key: string, original: CitadelleWord[]) {
@@ -98,7 +80,7 @@ function prepareDua({ ph: _, ...dua }: typeof duas['1'][number]): CitadelleDua {
     }),
     ...(PERIODS[dua.id + '-day'] && periodReading(dua.id + '-day', words)),
     plan: recitationPlan(dua.id),
-    benefit: BENEFITS[dua.id], reference: REFERENCES[dua.id], grading: GRADINGS[dua.id],
+    benefit: BENEFITS[dua.id],
   }
 }
 

@@ -18,30 +18,29 @@ import { translations, type Lang } from '@/lib/i18n/translations'
 export const dynamic = 'force-dynamic'
 
 // Send only counter keys and targets to the homepage, not the full readings.
-function goalsFor(period: 'morning' | 'evening' | 'day') {
-  return duas['27'].flatMap(({ id }) => {
+const citadelle = {
+  scope: 'citadelle:' + duas['27'][0].id,
+  items: duas['27'].flatMap(({id}) => {
     const plan = recitationPlan(id)
-    if (plan.period !== period && !(plan.period === 'both' && period !== 'day')) return []
     const targets = plan.steps.flatMap(([, n]) => n === null ? [] : [n])
-    return targets.length ? [{ key: id + '-' + period, targets }] : []
-  })
+    const group = plan.period === 'day' ? 'day' : 'reading'
+    return targets.length ? [{key: id + '-' + group, targets}] : []
+  }),
 }
-
-function passagesFor(period: 'morning' | 'evening') {
-  return passages.flatMap(({ repeat }, i) => {
-    const target = repeat[period]
-    return target ? [{ key: period + i, targets: [target] }] : []
-  })
+const mathourat = {
+  scope: 'mathourat',
+  items: passages.flatMap(({repeat}, i) => {
+    const target = repeat.morning ?? repeat.evening
+    return target ? [{key: 'reading' + i, targets: [target]}] : []
+  }),
 }
-const citadelle = { scope: 'citadelle:' + duas['27'][0].id, morning: goalsFor('morning'), evening: goalsFor('evening'), day: goalsFor('day') }
-const mathourat = { scope: 'mathourat', morning: passagesFor('morning'), evening: passagesFor('evening') }
 
 const invocationNews = {
-  fr: ['Nouveautés', 'Tes invocations au quotidien', 'Écoute mot à mot et suis la phonétique surlignée sous chaque mot arabe. Connecte-toi pour retrouver tes compteurs sur tous tes appareils.', 'Matin et soir', 'Citadelle du musulman', '267 invocations et leurs bienfaits'],
-  en: ['New', 'Your daily supplications', 'Listen word by word and follow the highlighted pronunciation under each Arabic word. Sign in to sync counters across devices.', 'Morning and evening', 'Fortress of the Muslim', '267 supplications and their benefits'],
-  es: ['Novedades', 'Tus súplicas diarias', 'Escucha palabra por palabra y sigue la pronunciación resaltada bajo cada palabra árabe. Inicia sesión para sincronizar tus contadores entre dispositivos.', 'Mañana y tarde', 'La fortaleza del musulmán', '267 súplicas y sus beneficios'],
-  id: ['Baru', 'Doa harianmu', 'Dengarkan kata demi kata dan ikuti pelafalan yang disorot di bawah setiap kata Arab. Masuk untuk menyinkronkan hitungan di semua perangkat.', 'Pagi dan petang', 'Hisnul Muslim', '267 doa dan manfaatnya'],
-  zh: ['新功能', '每日祈祷', '逐词听读，跟随每个阿拉伯语单词下方高亮的发音。登录后可在所有设备上同步计数。', '早晚诵读', '穆斯林的堡垒', '267 条祈祷及其益处'],
+  fr: ['Nouveautés', 'Tes invocations au quotidien', 'Écoute mot à mot et suis la phonétique surlignée sous chaque mot arabe. Connecte-toi pour retrouver tes compteurs sur tous tes appareils.', 'Versets et invocations', 'Citadelle du musulman', '267 invocations et leurs bienfaits'],
+  en: ['New', 'Your daily supplications', 'Listen word by word and follow the highlighted pronunciation under each Arabic word. Sign in to sync counters across devices.', 'Verses and supplications', 'Fortress of the Muslim', '267 supplications and their benefits'],
+  es: ['Novedades', 'Tus súplicas diarias', 'Escucha palabra por palabra y sigue la pronunciación resaltada bajo cada palabra árabe. Inicia sesión para sincronizar tus contadores entre dispositivos.', 'Versículos y súplicas', 'La fortaleza del musulmán', '267 súplicas y sus beneficios'],
+  id: ['Baru', 'Doa harianmu', 'Dengarkan kata demi kata dan ikuti pelafalan yang disorot di bawah setiap kata Arab. Masuk untuk menyinkronkan hitungan di semua perangkat.', 'Ayat dan doa', 'Hisnul Muslim', '267 doa dan manfaatnya'],
+  zh: ['新功能', '每日祈祷', '逐词听读，跟随每个阿拉伯语单词下方高亮的发音。登录后可在所有设备上同步计数。', '经文与祈祷', '穆斯林的堡垒', '267 条祈祷及其益处'],
 }
 
 export default async function HomePage() {

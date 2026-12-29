@@ -34,10 +34,7 @@ export default function CitadellePage() {
           </p>
         </div>
 
-        <div className="mb-5 grid gap-2 sm:grid-cols-2">
-          <Link href="/citadelle/27#matin" className="rounded-xl bg-amber-50 px-4 py-3 text-center font-semibold text-amber-950 ring-1 ring-amber-400">☀ Invocations du matin</Link>
-          <Link href="/citadelle/27#soir" className="rounded-xl bg-indigo-950 px-4 py-3 text-center font-semibold text-indigo-50 ring-1 ring-indigo-400">☾ Invocations du soir</Link>
-        </div>
+        <Link href="/citadelle/27" className="mb-5 block rounded-xl bg-amber-50 px-4 py-3 text-center font-semibold text-amber-950 ring-1 ring-amber-400">Invocations quotidiennes →</Link>
         <label className="mb-5 block">
           <span className="sr-only">Chercher un chapitre</span>
           <input
@@ -77,10 +74,6 @@ export default function CitadellePage() {
           </ol>
         )}
 
-        <p className="mt-8 text-center text-xs leading-relaxed text-primary-500 dark:text-parchment-400">
-          Texte arabe et récitations : hisnmuslim.com. Traduction et phonétique rédigées pour Iqra &amp; Qalam à partir du texte arabe ;
-          elles n&apos;ont pas la valeur d&apos;une édition imprimée. Signale-nous toute erreur.
-        </p>
       </main>
     </>
   )

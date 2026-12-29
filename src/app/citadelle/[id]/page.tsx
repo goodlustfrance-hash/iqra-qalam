@@ -48,23 +48,6 @@ export default function CitadelleChapterPage({ params }: { params: { id: string 
           </p>
         </div>
 
-        <details className="mb-5 rounded-xl border border-parchment-200 bg-white/70 px-4 py-3 text-sm leading-relaxed dark:border-primary-800 dark:bg-primary-900/60">
-          <summary className="cursor-pointer font-semibold">Comment lire les degrés des récits ?</summary>
-          <p className="mt-2">
-            <strong>Authentique (sahîh)</strong> et <strong>bon (hasan)</strong> désignent deux degrés de récits acceptés.
-            Un récit <strong>faible (da‘îf)</strong> ne remplit pas toutes les conditions requises pour ces degrés.
-            Plusieurs transmissions peuvent se renforcer mutuellement. On parle alors de corroboration.
-          </p>
-          <p className="mt-2">
-            Chaque avis porte sur la version citée. Pour un passage du Coran, il concerne la pratique rapportée autour de sa lecture.
-            Une chaîne bonne ou authentique peut aussi transmettre les paroles d’un compagnon.
-          </p>
-          <p className="mt-2">
-            Les fiches indiquent le recueil ou le spécialiste retenu. Les avis peuvent varier selon les chaînes et les éditions.
-            Ouvre « Avis des savants » sur les fiches qui proposent le détail des évaluations.
-          </p>
-        </details>
-
         <RecitationPlayer key={chapter.id} duas={chapter.duas} />
 
         <nav className="mt-8 flex items-stretch justify-between gap-3 text-sm">

@@ -29,13 +29,6 @@ export const NEWS: NewsItem[] = [
     href: '/citadelle/27',
   },
   {
-    id: 'lectures-matin-soir',
-    date: '2026-12-29',
-    title: 'Choisis ta lecture du matin ou du soir',
-    desc: 'Dans la Citadelle et Al Ma’thourât, les formules adaptées changent avec le moment choisi. Suis le texte arabe et sa phonétique au rythme de la voix masculine.',
-    href: '/citadelle/27',
-  },
-  {
     id: 'compteurs-synchronises',
     date: '2026-12-28',
     title: 'Tes compteurs sur tous tes appareils',
@@ -46,7 +39,7 @@ export const NEWS: NewsItem[] = [
     id: 'citadelle-bienfaits',
     date: '2026-12-28',
     title: 'Les bienfaits de la Citadelle',
-    desc: 'Découvre le sens des 267 invocations et les mérites rapportés avec leurs références. Suis chaque mot arabe et sa phonétique en même temps que la voix du récitant.',
+    desc: 'Découvre le sens des 267 invocations et les mérites rapportés dans les textes. Suis chaque mot arabe et sa phonétique en même temps que la voix du récitant.',
     href: '/citadelle',
   },
   {

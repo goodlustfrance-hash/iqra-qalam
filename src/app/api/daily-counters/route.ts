@@ -14,8 +14,8 @@ function valid(op: Change, scope: string) {
       !['set', 'add', 'import'].includes(op.mode)) return false
   if (op.field === 'evening') return op.value <= 1
   return scope === 'mathourat'
-    ? /^(morning|evening)(Index|\d{1,2})$/.test(op.field)
-    : /^\d{1,3}-(morning|evening|day|session)-(short|\d-(null|\d{1,3}))$/.test(op.field)
+    ? /^(morning|evening|reading)(Index|\d{1,2})$/.test(op.field)
+    : /^\d{1,3}-(morning|evening|reading|day|session)-(short|\d-(null|\d{1,3}))$/.test(op.field)
 }
 
 export async function POST(req: Request) {
