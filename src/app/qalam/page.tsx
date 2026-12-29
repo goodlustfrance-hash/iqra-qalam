@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useQalamProgress } from './useQalamProgress'
+import { validPhrase } from '@/lib/qalam-progress'
 import { Header } from '@/components/Header'
 import { CalligraphyCanvas } from '@/components/CalligraphyCanvas'
 import { PlayButton } from '@/components/PlayButton'
@@ -44,9 +45,27 @@ function Puzzle({ text, sentence, position, onProgress }: {
   </div>
 }
 
-function Composer({ onCreate }: { onCreate: (text: string) => void }) {
-  const [draft, setDraft] = useState('')
-  const valid = /^[ء-غف-يً-ْٰٱـ ،؟!.]+$/.test(draft.trim()) && /[ء-غف-ي]/.test(draft) && unmarked(draft.trim()).length <= 32
+function Composer({ pages = {}, update }: ReturnType<typeof useQalamProgress>) {
+  const draft = pages.draft?.text ?? ''
+  const text = draft.trim().replace(/\s+/g,' ')
+  const saved = Object.entries(pages).filter(([id,p])=>id.startsWith('f-') && p.text)
+    .sort((a,b)=>b[1].at-a[1].at)
+  const existing = saved.find(([,p])=>p.text === text)
+  const full = saved.length >= 40 && !existing
+  const selected = pages.selected?.text
+  function setDraft(value: string) {
+    if (value.length <= 72 && /^[ء-غف-يً-ْٰٱـ ،؟!.]*$/.test(value)) update({}, undefined, { draft: { text: value } })
+  }
+  function open(id: string, phrase: string) {
+    update({mode:3}, undefined, { selected: { text: id }, draft: { text: phrase },
+      ...(!pages[id] ? { [id]: { text: phrase } } : {}) })
+  }
+  function remove(id: string) {
+    if (!window.confirm('Supprimer cette phrase et son tracé sur tous tes appareils ?')) return
+    update({}, undefined, { [id]: { text: '' },
+      ...(selected === id ? { selected: { text: '' } } : {}),
+      ...(text === pages[id].text ? { draft: { text: '' } } : {}) })
+  }
   return <div className="space-y-3">
     <label className="block text-sm font-semibold">Compose ta phrase en arabe ou touche les mots proposés.
       <input lang="ar" dir="rtl" value={draft} maxLength={72} onChange={e=>setDraft(e.target.value)} placeholder="اكتب هنا"
@@ -54,13 +73,24 @@ function Composer({ onCreate }: { onCreate: (text: string) => void }) {
     </label>
     <div className="flex flex-wrap gap-2" dir="rtl">
       {['أَنَا','أَكْتُبُ','أَقْرَأُ','أُحِبُّ','كِتَابًا','بِالْقَلَمِ','هَذَا','كِتَابِي','بَيْتِي','هَذِهِ','مَدْرَسَتِي','الْعَرَبِيَّةَ'].map(w =>
-        <button key={w} lang="ar" className="rounded-lg bg-parchment-100 px-3 font-arabic text-xl text-primary-900" onClick={()=>setDraft((draft+' '+w).trim())}>{w}</button>)}
+        <button key={w} lang="ar" disabled={(draft+' '+w).trim().length>72} className="rounded-lg bg-parchment-100 px-3 font-arabic text-xl text-primary-900 disabled:opacity-40" onClick={()=>setDraft((draft+' '+w).trim())}>{w}</button>)}
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <button className={outline} onClick={()=>setDraft(draft.trim().split(/\s+/).slice(0,-1).join(' '))}>Retirer un mot</button>
-      <button className={cn(outline,active)} disabled={!valid} onClick={()=>onCreate(draft.trim().replace(/\s+/g,' '))}>Écrire ma phrase</button>
+      <button className={cn(outline,active)} disabled={!validPhrase(text) || !!full} onClick={()=>open(existing?.[0] ?? crypto.randomUUID(),text)}>Écrire ma phrase</button>
+      <button className={outline} onClick={()=>update({},undefined,{draft:{text:''},selected:{text:''}})}>Nouvelle phrase</button>
     </div>
     <p className="text-xs">Jusqu’à 32 caractères arabes, espaces compris, hors voyelles brèves. La composition libre ne vérifie pas la grammaire.</p>
+    {full && <p role="status">Ton carnet est plein. Supprime une phrase pour en ajouter une nouvelle.</p>}
+    {saved.length > 0 && <details className="rounded-xl border border-primary-300 p-3">
+      <summary className="cursor-pointer text-sm font-semibold">Mes phrases ({saved.length})</summary>
+      <div className="mt-2 max-h-56 overflow-y-auto">
+        {saved.map(([id,p])=><div key={id} className="flex items-center gap-2 border-t py-1">
+          <button className="flex-1 break-all px-2 text-right font-arabic text-2xl" lang="ar" dir="rtl" aria-pressed={selected===id} onClick={()=>open(id,p.text)}>{p.text}</button>
+          <button className={outline} onClick={()=>remove(id)}>Supprimer</button>
+        </div>)}
+      </div>
+    </details>}
   </div>
 }
 
@@ -75,12 +105,13 @@ function Loading() {
 }
 
 function Workshop({ account }: { account?: string }) {
-  const { stars, steps, update, status } = useQalamProgress(account)
-  const [free, setFree] = useState(false)
-  const mode = free ? 3 : steps.mode?.value ?? 0
+  const progress = useQalamProgress(account)
+  const { stars, steps, update, status, pages } = progress
+  const mode = steps.mode?.value ?? 0
   const letterIndex = steps.letter?.value ?? 0
   const phraseIndex = steps.phrase?.value ?? 0
-  const [custom, setCustom] = useState('')
+  const selected = pages?.selected?.text ?? ''
+  const custom = pages?.[selected]?.text ?? ''
   if (status === 'loading') return <Loading />
   const letter = letters[letterIndex]
   const forms = getLetterForms(letter)
@@ -90,7 +121,7 @@ function Workshop({ account }: { account?: string }) {
   const [arabic, phonetic, translation] = mode === 0 ? [letter.char,letter.latinName,letter.frenchHint]
     : mode === 1 ? [letter.example.arabic,letter.example.translit,letter.example.meaning]
     : sentence ? phrases[index] : [custom,'','']
-  const id = mode + '-' + index
+  const id = mode === 3 ? selected : mode + '-' + index
   const prompt = mode===0 ? letter.char : unmarked(arabic).replace(/[،؟!.]/g,'')
   const position = steps[id]?.value ?? 0
   const solved = position >= (sentence ? arabic.split(' ').length : prompt.length)
@@ -99,8 +130,7 @@ function Workshop({ account }: { account?: string }) {
     update({}, id)
   }
   function setMode(n: number) {
-    setFree(n === 3)
-    if (n !== 3) update({ mode: n })
+    update({ mode: n })
   }
   function select(n: number) {
     if (index === n) return
@@ -124,7 +154,7 @@ function Workshop({ account }: { account?: string }) {
         {tabs.map((title,i)=><button key={title} aria-pressed={mode===i} className={cn(outline,mode===i && active)} onClick={()=>{if(mode!==i)setMode(i)}}>{title}</button>)}
       </nav>
       <div className="rounded-3xl border border-parchment-200 bg-white/80 p-4 shadow-sm dark:border-primary-800 dark:bg-primary-900/70 sm:p-6">
-        {mode===3 ? <Composer onCreate={setCustom} /> : <>
+        {mode===3 ? <Composer {...progress} /> : <>
           <div className="flex items-center gap-2">
             <button aria-label="Exercice précédent" className={outline} onClick={()=>select((index+count-1)%count)}>←</button>
             <select className="min-w-0 flex-1 truncate rounded-xl bg-parchment-100 p-3 text-sm font-semibold dark:bg-primary-950" aria-label="Choisir un exercice" value={index} onChange={e=>select(Number(e.target.value))}>
@@ -140,7 +170,7 @@ function Workshop({ account }: { account?: string }) {
             </div>
           </details>}
         </>}
-        {arabic && <div key={id+custom}>
+        {arabic && <div key={id}>
           <div className="my-4 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-900 px-4 py-3 text-white">
             {writing && <span className="max-w-full break-words font-arabic text-4xl text-gold-200" dir="rtl" lang="ar">{arabic}</span>}
             <div className="min-w-0 flex-1">
@@ -159,12 +189,13 @@ function Workshop({ account }: { account?: string }) {
           {(mode===1 || mode===2) && <Puzzle text={arabic} sentence={sentence} position={position} onProgress={n=>update({ [id]: n })} />}
           {writing && <>
             <p className="mb-3 text-sm">{mode===0?'Regarde le geste, puis suis le trait doré avec ton doigt ou ton stylet.':'Recopie les lettres liées, sans les voyelles brèves. Garde les points des lettres.'} Masque ensuite le modèle pour réessayer de mémoire.</p>
-            <CalligraphyCanvas guideLetter={prompt} paths={mode===0?strokes[letter.char]:undefined} onSuccess={reward} />
+            <CalligraphyCanvas guideLetter={prompt} paths={mode===0?strokes[letter.char]:undefined} onSuccess={reward}
+              ink={pages?.[id]?.ink ?? ''} onInk={ink=>update({},undefined,{[id]:{text:mode===3?custom:'',ink}})} />
             <p className="mt-3 text-xs opacity-80">Le repère de tracé compare la forme et la position au modèle. Il ne juge ni le style ni la grammaire.</p>
             {mode!==3 && stars.includes(id) && <button className={cn(outline,active,'mt-4 w-full')} onClick={()=>select((index+1)%count)}>★ Exercice suivant →</button>}
           </>}
         </div>}
       </div>
-      <p className="mt-4 text-center text-xs">Gagne une étoile par modèle réussi. Les tracés et les créations libres ne sont pas synchronisés.</p>
+      <p className="mt-4 text-center text-xs">Gagne une étoile par modèle réussi. {account ? 'Tes tracés, ton brouillon et tes phrases sont enregistrés avec ta progression.' : 'Connecte-toi pour retrouver tes tracés et tes phrases sur tes autres appareils.'}</p>
     </main>
 }

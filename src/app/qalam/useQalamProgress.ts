@@ -54,11 +54,17 @@ export function useQalamProgress(account?: string) {
     setProgress(initial)
     if (!account) setStatus('local')
 
+    const confirmed: NonNullable<QalamProgress['pages']> = {}
     function upload() {
+      const pages = Object.fromEntries(Object.entries(current.current.pages ?? {}).filter(([id, page]) => {
+        const old = confirmed[id]
+        return old?.at !== page.at || old.text !== page.text || old.ink !== page.ink
+      }))
+      const known = Object.fromEntries(Object.entries(confirmed).map(([id, page]) => [id, page.at]))
+      const body = JSON.stringify({ account, progress: { ...current.current, pages }, known })
       return fetch('/api/qalam-progress', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account, progress: current.current }),
-        keepalive: true, signal: AbortSignal.timeout(12000),
+        body, keepalive: new Blob([body]).size < 60000, signal: AbortSignal.timeout(12000),
       })
     }
     function flush() {
@@ -76,6 +82,7 @@ export function useQalamProgress(account?: string) {
           const remote = await res.json()
           if (!active) return
           if (!validProgress(remote)) throw new Error('Invalid progress')
+          Object.assign(confirmed, remote.pages)
           const merged = mergeProgress(mergeProgress(current.current, read(key)), remote)
           if (JSON.stringify(merged) !== JSON.stringify(current.current)) {
             current.current = merged
@@ -118,9 +125,14 @@ export function useQalamProgress(account?: string) {
     }
   }, [account, key])
 
-  function update(changes: Record<string, number>, star?: string) {
+  function update(changes: Record<string, number>, star?: string,
+    edits: Record<string, { text: string, ink?: string }> = {}) {
     const next = mergeProgress(current.current, read(key))
     if (star && !next.stars.includes(star)) next.stars.push(star)
+    for (const [id, { text, ink = '' }] of Object.entries(edits)) {
+      next.pages ??= {}
+      next.pages[id] = { text, ink, at: Math.max(Date.now(), (next.pages[id]?.at ?? 0) + 1) }
+    }
     for (const [field, value] of Object.entries(changes)) {
       next.steps[field] = { value, at: Math.max(Date.now(), (next.steps[field]?.at ?? 0) + 1) }
     }

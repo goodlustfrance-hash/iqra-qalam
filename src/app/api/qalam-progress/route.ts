@@ -25,12 +25,19 @@ export async function POST(req: Request) {
         })
         if (!result.count) continue
       }
-    } else if (merged.stars.length || Object.keys(merged.steps).length) {
+    } else if (merged.stars.length || Object.keys(merged.steps).length || merged.pages) {
       try {
         await prisma.qalamProgress.create({ data: { userId, payload } })
       } catch (error) {
         if ((error as { code?: string }).code === 'P2002') continue
         throw error
+      }
+    }
+    // Only send sheets the device has not yet acknowledged.
+    const known = body.known as Record<string, unknown> | undefined
+    if (merged.pages && known) {
+      for (const [id, page] of Object.entries(merged.pages)) {
+        if (known[id] === page.at && !body.progress.pages?.[id]) delete merged.pages[id]
       }
     }
     return NextResponse.json(merged, { headers: { 'Cache-Control': 'private, no-store' } })

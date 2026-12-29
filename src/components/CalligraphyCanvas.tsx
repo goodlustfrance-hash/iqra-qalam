@@ -2,11 +2,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '@/lib/i18n/context'
 import { cn } from '@/lib/utils'
+import { maxInk } from '@/lib/qalam-progress'
 
 const colors = ['#14543f', '#b87511', '#7c4318', '#101828']
 type Point = { x: number, y: number }
 type Stroke = { points: Point[], color: string, size: number }
 const W = 960, H = 600
+// Fixed canvas coordinates, two base-36 digits per axis, independent of screen size.
+function encode(value: number, limit: number) {
+  return Math.max(0, Math.min(limit, Math.round(value))).toString(36).padStart(2, '0')
+}
+function pack(strokes: Stroke[]) {
+  return strokes.map(s => colors.indexOf(s.color) + String(s.size).padStart(2, '0') +
+    s.points.map(p => encode(p.x,W) + encode(p.y,H)).join('')).join('.')
+}
+function unpack(ink: string): Stroke[] {
+  if (!ink) return []
+  return ink.split('.').map(s => {
+    const points = []
+    for (let i=3; i<s.length; i+=4) {
+      points.push({ x: parseInt(s.slice(i,i+2),36), y: parseInt(s.slice(i+2,i+4),36) })
+    }
+    return { color: colors[Number(s[0])], size: Number(s.slice(1,3)), points }
+  })
+}
 const tool = 'rounded-xl border border-primary-300 px-3 py-2 text-sm font-semibold disabled:opacity-40 dark:border-primary-600'
 
 function line(ctx: CanvasRenderingContext2D, stroke: Stroke) {
@@ -47,8 +66,9 @@ function compare(guide: HTMLCanvasElement, writing: HTMLCanvasElement) {
   return { coverage, precision, ink: b.near }
 }
 
-export function CalligraphyCanvas({ guideLetter, paths, onSuccess }: {
+export function CalligraphyCanvas({ guideLetter, paths, onSuccess, ink, onInk }: {
   guideLetter: string, paths?: string[], onSuccess: () => void
+  ink: string, onInk: (value: string) => void
 }) {
   const { t } = useT()
   const guide = useRef<HTMLCanvasElement>(null)
@@ -100,6 +120,24 @@ export function CalligraphyCanvas({ guideLetter, paths, onSuccess }: {
     setUsed(strokes.current.length > 0)
     setFeedback('')
     setPassed(false)
+  }
+
+  useEffect(() => {
+    if (pointer.current !== null) return
+    strokes.current = unpack(ink)
+    redraw()
+  }, [ink])
+
+  function commit() {
+    const value = pack(strokes.current)
+    if (value.length > maxInk) {
+      strokes.current = unpack(ink)
+      redraw()
+      setFeedback('Feuille pleine. Le dernier geste n’a pas été ajouté. Annule un geste pour faire de la place.')
+      return
+    }
+    redraw()
+    onInk(value)
   }
 
   useEffect(() => {
@@ -166,7 +204,9 @@ export function CalligraphyCanvas({ guideLetter, paths, onSuccess }: {
     if (pointer.current !== e.pointerId) return
     const stroke = strokes.current[strokes.current.length - 1]
     if (!stroke) return
-    stroke.points.push(point(e))
+    const p = point(e), last = stroke.points[stroke.points.length - 1]
+    if (Math.hypot(p.x-last.x, p.y-last.y) < 1.5) return
+    stroke.points.push(p)
     line(e.currentTarget.getContext('2d')!, { ...stroke, points: stroke.points.slice(-2) })
   }
   function check() {
@@ -208,7 +248,7 @@ export function CalligraphyCanvas({ guideLetter, paths, onSuccess }: {
         <input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)} className="accent-primary-700" />
         Afficher le modèle
       </label>
-      <button className={tool} disabled={demo || !used} onClick={() => { strokes.current.pop(); redraw() }}>↶ Annuler</button>
+      <button className={tool} disabled={demo || !used} onClick={() => { strokes.current.pop(); commit() }}>↶ Annuler</button>
     </div>
     <div className="relative mx-auto max-w-2xl overflow-hidden rounded-2xl border border-amber-200 bg-[#fffcf4]">
       <div className="absolute inset-x-0 top-[24%] border-t border-dashed border-amber-800/20" />
@@ -217,11 +257,13 @@ export function CalligraphyCanvas({ guideLetter, paths, onSuccess }: {
       <span className="absolute left-3 top-2 text-xs font-semibold text-primary-700">{demo ? 'Geste ' + (step + 1) + ' / ' + paths?.length : '← De droite à gauche'}</span>
       <canvas ref={guide} aria-hidden width={W} height={H} className={cn('absolute inset-0 w-full font-arabic',visible || demo ? 'opacity-[.35]' : 'opacity-0')} />
       <canvas ref={canvas} width={W} height={H} aria-label="Feuille d’écriture arabe" className="relative block w-full touch-none cursor-crosshair"
-        onPointerDown={down} onPointerMove={move} onLostPointerCapture={e => { if (pointer.current === e.pointerId) pointer.current = null }} />
+        onPointerDown={down} onPointerMove={move} onLostPointerCapture={e => {
+          if (pointer.current === e.pointerId) { pointer.current = null; commit() }
+        }} />
     </div>
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <button className="grow rounded-xl bg-primary-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 dark:bg-gold-400 dark:text-primary-950" disabled={!used || demo} onClick={check}>Vérifier mon tracé</button>
-      <button className={tool} disabled={!used || demo} onClick={() => { strokes.current = []; redraw() }}>{t('qalam.erase')}</button>
+      <button className={tool} disabled={!used || demo} onClick={() => { strokes.current = []; commit() }}>{t('qalam.erase')}</button>
     </div>
     <p role="status" className={cn('mt-2 text-sm', passed && 'font-bold text-emerald-700 dark:text-emerald-300')}>{feedback}</p>
     <details className="mt-3 text-sm">
