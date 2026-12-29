@@ -8,6 +8,7 @@ import { ArabicWords } from './ArabicWords'
 import { DegreeBadge } from './DegreeBadge'
 import { WordAudio } from './WordAudio'
 import { useDailyProgress, useResumeReading } from '@/lib/useDailyProgress'
+import { nextUnfinished, type Values } from '@/lib/dailyCounters'
 import { ProgressStatus } from '@/components/ProgressStatus'
 import { PeriodPreview } from '@/components/PeriodPreview'
 
@@ -58,8 +59,19 @@ function Grading({ grading }: { grading: CitadelleDua['grading'] }) {
 
 type Period = 'morning' | 'evening'
 
-const Repetitions = memo(function Repetitions({ dua, selected, values, update, ready }:
-  { dua: CitadelleDua, selected: Period } & ReturnType<typeof useDailyProgress>) {
+function unfinished(dua: CitadelleDua, selected: Period, values: Values) {
+  const group = dua.plan.period === 'both' ? selected : dua.plan.period ?? 'session'
+  const prefix = dua.id + '-' + group
+  const short = values[prefix + '-short'] === 1
+  return dua.plan.steps.some(([, count], index) => {
+    if (count === null) return false
+    const target = short ? 1 : count
+    return (values[`${prefix}-${index}-${target}`] ?? 0) < target
+  })
+}
+
+const Repetitions = memo(function Repetitions({ dua, selected, values, update, ready, advance }:
+  { dua: CitadelleDua, selected: Period, advance: (dua: CitadelleDua, values: Values) => void } & ReturnType<typeof useDailyProgress>) {
   const { steps, note, period, source } = dua.plan
   const group = period === 'both' ? selected : period ?? 'session'
   const variant = `${dua.id}-${group}-short`
@@ -88,7 +100,10 @@ const Repetitions = memo(function Repetitions({ dua, selected, values, update, r
             <button type="button" disabled={!ready || done}
               className="min-h-10 min-w-24 rounded-full bg-primary-700 px-3 font-semibold tabular-nums text-white disabled:bg-emerald-700 dark:bg-gold-400 dark:text-primary-950 dark:disabled:bg-emerald-300"
               aria-label={`${label} · ${done ? 'Terminé' : 'Ajouter une répétition'} · ${value}${target ? ' sur ' + target : ''}`}
-              onClick={() => update(key, target ?? 1000000, true)}>
+              onClick={() => {
+                const latest = update(key, target ?? 1000000, true)
+                if (latest && target !== null && !unfinished(dua, selected, latest)) advance(dua, latest)
+              }}>
               <span aria-live="polite">{done ? '✓' : '+'} {value}{target && ` / ${target}`}</span>
             </button>
             <button type="button" className="h-10 w-10 rounded-full border border-primary-300 text-lg disabled:opacity-40"
@@ -142,16 +157,7 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
     .filter(({ plan }) => plan.period !== (selected === 'evening' ? 'morning' : 'evening'))
     .map(dua => selected === 'evening' && dua.evening ? { ...dua, ...dua.evening } : dua),
   [all, selected])
-  const next = timed && duas.find(({ id, plan }) => {
-    if (plan.period === 'day') return false
-    const prefix = id + '-' + selected
-    const short = progressToday.values[prefix + '-short'] === 1
-    return plan.steps.some(([, count], index) => {
-      if (count === null) return false
-      const target = short ? 1 : count
-      return (progressToday.values[`${prefix}-${index}-${target}`] ?? 0) < target
-    })
-  })
+  const next = timed && duas.find(dua => dua.plan.period !== 'day' && unfinished(dua, selected, progressToday.values))
   useResumeReading(progressToday, !timed ? undefined : next ? 'dua-' + next.id : 'period-complete')
   const owner = useRef(Symbol('citadelle'))
   const [player] = useState(() => new WordAudio())
@@ -171,6 +177,18 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
     player.stop()
     setPlayback(null)
   }, [player])
+
+  const advance = useCallback((current: CitadelleDua, values: Values) => {
+    const following = nextUnfinished(duas, duas.indexOf(current), dua =>
+      (!timed || dua.plan.period !== 'day' || current.plan.period === 'day') && unfinished(dua, selected, values))
+    if (following < 0 && !timed) return
+    stop()
+    requestAnimationFrame(() => {
+      const destination = document.getElementById(following < 0 ? 'period-complete' : 'dua-' + duas[following].id)
+      destination?.focus({ preventScroll: true })
+      destination?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+  }, [duas, selected, stop, timed])
 
   useEffect(() => {
     stop()
@@ -343,7 +361,7 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
                 loading={current?.status === 'loading' ? current.word : null}
                 onWord={selectWord[index]}
               />
-              <Repetitions dua={dua} selected={selected} {...progressToday} />
+              <Repetitions dua={dua} selected={selected} advance={advance} {...progressToday} />
               <Translation dua={dua} />
             </li>
           )

@@ -1,4 +1,13 @@
 export type Values = Record<string, number>
+
+// Start after the current item, then revisit any unfinished earlier items.
+export function nextUnfinished<T>(items: T[], current: number, unfinished: (item: T, index: number) => boolean) {
+  for (let offset = 1; offset < items.length; offset++) {
+    const index = (current + offset) % items.length
+    if (unfinished(items[index], index)) return index
+  }
+  return -1
+}
 export type Change = { seq: number, field: string, value: number, mode: 'set' | 'add' | 'import' }
 
 export function applyChange(values: Values, op: Change) {

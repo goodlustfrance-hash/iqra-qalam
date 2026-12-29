@@ -15,6 +15,20 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    id: 'qalam-atelier',
+    date: '2026-12-29',
+    title: 'Qalam · Du premier trait à la phrase',
+    desc: 'Observe le geste, trace les lettres et assemble des mots. Tu peux aussi composer ta propre phrase et la recopier de mémoire.',
+    href: '/qalam',
+  },
+  {
+    id: 'invocation-suivante',
+    date: '2026-12-29',
+    title: 'Passe à la prochaine invocation',
+    desc: 'Quand tu termines les répétitions, la Citadelle et Al Ma’thourât passent à la prochaine invocation inachevée.',
+    href: '/citadelle/27',
+  },
+  {
     id: 'lectures-matin-soir',
     date: '2026-12-29',
     title: 'Choisis ta lecture du matin ou du soir',

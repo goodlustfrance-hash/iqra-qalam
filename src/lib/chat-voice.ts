@@ -12,12 +12,8 @@ export function getBestVoice(langPrefix: string): SpeechSynthesisVoice | null {
   if (voices.length === 0) return null
   const p = langPrefix.toLowerCase()
   const matches = voices.filter(v => v.lang.toLowerCase().startsWith(p))
-  const priorities = ['google', 'neural', 'premium', 'enhanced', 'natural', 'denise', 'julie', 'amelie', 'thomas', 'samantha', 'zira', 'microsoft']
-  for (const kw of priorities) {
-    const found = matches.find(v => v.name.toLowerCase().includes(kw))
-    if (found) return found
-  }
-  return matches[0] ?? null
+  const male = /\b(henri|thomas|paul|daniel|david|guy|ryan|alex|jorge|alvaro|álvaro|andrés|ardi|yunxi|yunyang|kangkang|hamed|majed|naayf)\b/i
+  return matches.find(v => male.test(v.name) || /\bmale\b/i.test(v.name)) ?? null
 }
 
 export function speakText(text: string, lang: string) {
@@ -31,7 +27,8 @@ export function speakText(text: string, lang: string) {
     u.pitch = 1
     u.volume = 1
     const voice = getBestVoice(lang.split('-')[0])
-    if (voice) u.voice = voice
+    if (!voice) return
+    u.voice = voice
     window.speechSynthesis.speak(u)
   }
 
@@ -42,7 +39,6 @@ export function speakText(text: string, lang: string) {
     }
     window.speechSynthesis.addEventListener('voiceschanged', onLoaded)
     setTimeout(() => window.speechSynthesis.removeEventListener('voiceschanged', onLoaded), 3000)
-    setTimeout(doSpeak, 200)
   } else {
     doSpeak()
   }

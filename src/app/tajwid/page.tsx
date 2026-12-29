@@ -1,6 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
+import { speakArabic } from '@/lib/audio'
 import { Header } from '@/components/Header'
 import { TajwidText } from '@/components/TajwidText'
 import { TAJWID_COLORS } from '@/lib/tajwid'
@@ -34,11 +35,9 @@ function PlayButton({ example }: { example: Example }) {
   const [playing, setPlaying] = useState(false)
   const url = `https://audio.qurancdn.com/wbw/${pad3(example.surah)}_${pad3(example.ayah)}_${pad3(example.word)}.mp3`
 
-  const fallback = () => {
-    if (!('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(example.text); u.lang = 'ar-SA'; u.rate = 0.75
-    u.onstart = () => setPlaying(true); u.onend = () => setPlaying(false); u.onerror = () => setPlaying(false)
-    window.speechSynthesis.speak(u)
+  const fallback = async () => {
+    setPlaying(true)
+    try { await speakArabic(example.text) } finally { setPlaying(false) }
   }
   const play = () => {
     const a = audioRef.current

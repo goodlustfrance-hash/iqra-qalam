@@ -137,6 +137,7 @@ export function useDailyProgress(scope: string, periodLinks = false) {
     save(key, snapshot)
     notify(key, account ? 'waiting' : 'local')
     if (account) void sync(key, account, scope)
+    return snapshot.values
   }, [key, account, scope])
   const ready = !!key && state.key === key
   useEffect(() => {

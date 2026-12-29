@@ -10,6 +10,7 @@ import { ArabicWords } from '@/components/citadelle/ArabicWords'
 import { References } from './References'
 import { Grading } from './Grading'
 import { useDailyProgress, useResumeReading } from '@/lib/useDailyProgress'
+import { nextUnfinished } from '@/lib/dailyCounters'
 
 import { ProgressStatus } from '@/components/ProgressStatus'
 import { PeriodPreview } from '@/components/PeriodPreview'
@@ -288,6 +289,22 @@ export default function Reader() {
     window.scrollTo(0, 0)
   }
 
+  function countRecitation() {
+    const values = update(key(index), target ?? 1000000, true)
+    if (!values || target === null || values[key(index)] < target) return
+    const following = nextUnfinished(passages, index, (p, i) => {
+      const goal = p.repeat[period]
+      return goal !== null && (values[key(i)] ?? 0) < goal
+    })
+    if (following >= 0) update(position, following)
+    claimAudio(null)
+    requestAnimationFrame(() => {
+      const destination = document.getElementById(following < 0 ? 'period-complete' : 'passage')
+      destination?.focus({ preventScroll: true })
+      destination?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+  }
+
   return <main className="mx-auto max-w-3xl px-3 py-6 sm:px-6">
     <div className="mb-5 text-center">
       <p className="font-arabic text-4xl text-gold-700 dark:text-gold-300" lang="ar" dir="rtl">الْمَأْثُورَاتُ</p>
@@ -349,7 +366,7 @@ export default function Reader() {
     </article>
     <nav className="fixed inset-x-2 bottom-2 z-10 mx-auto flex max-w-2xl items-center justify-between gap-1 rounded-2xl border border-parchment-200 bg-white p-2 shadow-lg dark:border-primary-700 dark:bg-primary-900">
       <button className={outline} disabled={!cursor} aria-label={t('common.previous')} onClick={() => go(visible[cursor - 1])}>←</button>
-      <button className={filled} disabled={!ready || reached} onClick={() => update(key(index), target ?? 1000000, true)}>
+      <button className={filled} disabled={!ready || reached} onClick={countRecitation}>
         {reached ? '✓ ' : '+ '}{count} · {target === null ? current : current + '/' + target}
       </button>
       <button className={outline} disabled={!ready} aria-label={t('common.restart')} onClick={() => update(key(index), 0)}>↺</button>

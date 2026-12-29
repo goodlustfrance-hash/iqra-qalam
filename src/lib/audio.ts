@@ -1,3 +1,6 @@
+import learningVoices from '@/data/learning-voices.json'
+
+const recordings: Record<string, string> = learningVoices
 const audioCache = new Map<string, string>()
 const prefetched = new Set<string>()
 let currentAudio: HTMLAudioElement | null = null
@@ -87,12 +90,13 @@ function forSpeech(text: string): string {
  *
  * Le parametre `v` versionne la voix. Les reponses sont mises en cache un an
  * (immutable) : sans changer cette valeur, un navigateur ayant deja entendu la
- * voix feminine de repli la rejouerait indefiniment. `gc3` = voix masculine
+ * voix feminine de repli la rejouerait indefiniment. `male5` = voix masculine
  * Google Cloud + lecture en pause (sans voyelle casuelle finale). A
  * incrementer a chaque changement affectant le son.
  */
 export function ttsUrl(text: string): string {
-  return `/api/tts-edge?v=gc3&text=${encodeURIComponent(forSpeech(text))}`
+  if (Object.hasOwn(recordings, text)) return '/apprendre/hamed/' + recordings[text] + '.mp3'
+  return `/api/tts-edge?v=male5&text=${encodeURIComponent(forSpeech(text))}`
 }
 
 // Les blobs préchargés restent en mémoire : on borne pour ne pas accumuler
@@ -130,7 +134,7 @@ export function prefetchArabic(text: string): void {
 }
 
 /**
- * Joue le texte arabe avec la voix Hamed. La Promise se résout QUAND l'audio se TERMINE.
+ * Joue le texte arabe avec une voix masculine. La Promise se résout QUAND l'audio se TERMINE.
  * → les composants peuvent await pour gérer un état "loading/playing".
  */
 export async function speakArabic(text: string): Promise<void> {

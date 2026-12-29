@@ -16,7 +16,7 @@ interface Attempt {
   retryable?: boolean
 }
 
-function ok(body: BodyInit, provider: string, immutable = true): Response {
+function ok(body: BodyInit, provider: string, voice: string): Response {
   return new Response(body, {
     headers: {
       'Content-Type': 'audio/mpeg',
@@ -24,22 +24,17 @@ function ok(body: BodyInit, provider: string, immutable = true): Response {
       // on met en cache longtemps. La cle de cache cote client (audio.ts)
       // porte un numero de version qui change avec la voix, donc un
       // changement de fournisseur n'est jamais masque par un ancien cache.
-      'Cache-Control': immutable
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=3600',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-TTS-Voice': voice,
       'X-TTS-Provider': provider,
     },
   })
 }
 
 // ─── Google Cloud Text-to-Speech (voix masculine MSA, palier gratuit) ──
-async function googleCloudTTS(text: string): Promise<Attempt> {
+async function googleCloudTTS(text: string, voice: 'ar-XA-Wavenet-B' | 'ar-XA-Wavenet-C'): Promise<Attempt> {
   const key = process.env.GOOGLE_TTS_API_KEY
   if (!key) return { retryable: false }
-
-  // ar-XA-Wavenet-B et -C sont masculines ; -A et -D feminines. La voix est
-  // surchargeable sans redeploiement au cas ou une autre conviendrait mieux.
-  const voice = process.env.GOOGLE_TTS_VOICE || 'ar-XA-Wavenet-B'
 
   try {
     const res = await fetch(
@@ -74,7 +69,7 @@ async function googleCloudTTS(text: string): Promise<Attempt> {
     const bytes = new Uint8Array(bin.length)
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
 
-    return { response: ok(bytes, 'google-cloud-wavenet') }
+    return { response: ok(bytes, 'google-cloud-wavenet', voice) }
   } catch (err) {
     console.error('[TTS] Google Cloud error:', (err as Error).message)
     return { retryable: true }
@@ -94,7 +89,7 @@ async function azureTTS(text: string): Promise<Attempt> {
   const key = process.env.AZURE_SPEECH_KEY
   if (!region || !key) return { retryable: false }
 
-  const voice = process.env.AZURE_TTS_VOICE || 'ar-SA-HamedNeural'
+  const voice = 'ar-SA-HamedNeural'
   try {
     const ssml =
       `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-SA'>` +
@@ -117,48 +112,24 @@ async function azureTTS(text: string): Promise<Attempt> {
       return { retryable: res.status >= 500 || res.status === 429 }
     }
     if (!res.body) return { retryable: true }
-    return { response: ok(res.body, 'azure-neural') }
+    return { response: ok(res.body, 'azure-neural', voice) }
   } catch (err) {
     console.error('[TTS] Azure error:', (err as Error).message)
     return { retryable: true }
   }
 }
 
-// ─── Google Translate TTS (dernier recours, voix feminine) ─────────────
-// Ne demande aucune cle et n'echoue quasiment jamais : c'est le filet qui
-// evite le silence si le fournisseur principal tombe. Sa voix est feminine —
-// elle n'apparait donc que si Google Cloud est indisponible.
-async function googleTranslateTTS(text: string): Promise<Response> {
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=ar&client=tw-ob`
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-      'Referer': 'https://translate.google.com/',
-    },
-  })
-  if (!res.ok || !res.body) return new Response('TTS failed', { status: 502 })
-  // Cache court : c'est un repli, on veut retenter le fournisseur principal
-  // des qu'il revient.
-  return ok(res.body, 'google-translate-fallback', false)
-}
-
-// ─── Chaine principale ─────────────────────────────────────────────────
+// N’utiliser que les voix masculines identifiées, y compris en cas de panne.
 async function synthesize(text: string): Promise<Response> {
-  // 1. Google Cloud TTS — voix masculine, avec une reprise sur erreur passagere.
-  let attempt = await googleCloudTTS(text)
-  if (!attempt.response && attempt.retryable) attempt = await googleCloudTTS(text)
+  let attempt = await googleCloudTTS(text, 'ar-XA-Wavenet-C')
+  if (!attempt.response) attempt = await googleCloudTTS(text, 'ar-XA-Wavenet-B')
   if (attempt.response) return attempt.response
 
-  // 2. Azure, si un jour une cle est de nouveau fournie.
   attempt = await azureTTS(text)
   if (!attempt.response && attempt.retryable) attempt = await azureTTS(text)
-  if (attempt.response) return attempt.response
-
-  // 3. Dernier recours qui n'echoue pas (voix feminine).
-  if (process.env.GOOGLE_TTS_API_KEY) {
-    console.error('[TTS] Google Cloud a echoue — repli sur la voix Google Translate. Verifie GOOGLE_TTS_API_KEY.')
-  }
-  return googleTranslateTTS(text)
+  return attempt.response ?? new Response('Voix masculine indisponible', {
+    status: 503, headers: { 'Cache-Control': 'no-store' },
+  })
 }
 
 export async function GET(req: NextRequest) {
