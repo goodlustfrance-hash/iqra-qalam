@@ -5,6 +5,7 @@ import timings from '@/data/citadelle/timings.json'
 import benefits from '@/data/citadelle/benefits.json'
 import references from '@/data/citadelle/references.json'
 import gradings from '@/data/citadelle/gradings.json'
+import periods from '@/data/citadelle/periods.json'
 import { recitationPlan, type RecitationPlan } from './citadelle-repetitions'
 import { CITADELLE_CHAPTERS, type CitadelleChapterInfo } from './citadelle-index'
 
@@ -16,6 +17,7 @@ import { CITADELLE_CHAPTERS, type CitadelleChapterInfo } from './citadelle-index
  * et la phonétique ont été rédigées pour l'application à partir de l'arabe.
  */
 export interface CitadelleDua {
+  evening?: Pick<CitadelleDua, 'ar' | 'fr' | 'audio' | 'words' | 'cues'>
   id: number
   ar: string
   words: CitadelleWord[]
@@ -61,6 +63,16 @@ const BENEFITS: Record<string, CitadelleDua['benefit']> = benefits
 // Repères bibliographiques de l’édition https://sunnah.com/hisn, par numéro de notice.
 const REFERENCES: Record<string, string> = references
 const GRADINGS: Record<string, CitadelleDua['grading']> = gradings
+const PERIODS: Partial<Record<string, typeof periods['77-morning']>> = periods
+
+function periodReading(key: string, original: CitadelleWord[]) {
+  const { ar, fr, indices, ph, cues } = PERIODS[key]!
+  const words = ar.split(' ').map((token, i) => ({
+    ar: token.replace(/،$/, ''), ph: ph[i], after: token.endsWith('،') ? '،' : '',
+    before: '', clip: original[indices[i]].clip,
+  }))
+  return { ar, fr, words, cues, audio: '/citadelle/periods/' + key + '.mp3' }
+}
 
 function prepareDua({ ph: _, ...dua }: typeof duas['1'][number]): CitadelleDua {
   // Les signes de ponctuation restent visibles sans décaler les repères.
@@ -79,6 +91,11 @@ function prepareDua({ ph: _, ...dua }: typeof duas['1'][number]): CitadelleDua {
   })
   return {
     ...dua, words, cues: TIMINGS[dua.id] ?? [],
+    ...(PERIODS[dua.id + '-morning'] && {
+      ...periodReading(dua.id + '-morning', words),
+      evening: periodReading(dua.id + '-evening', words),
+    }),
+    ...(PERIODS[dua.id + '-day'] && periodReading(dua.id + '-day', words)),
     plan: recitationPlan(dua.id),
     benefit: BENEFITS[dua.id], reference: REFERENCES[dua.id], grading: GRADINGS[dua.id],
   }

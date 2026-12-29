@@ -70,6 +70,19 @@ const labels = {
 }
 
 type Passage = typeof passages[number]
+const periodLabels = {
+  fr: ['Matin et soir', 'Formule du matin', 'Formule du soir', 'Matin uniquement', 'Soir uniquement', 'Voir les formules du matin', 'Voir les formules du soir'],
+  en: ['Morning and evening', 'Morning wording', 'Evening wording', 'Morning only', 'Evening only', 'Go to morning prayers', 'Go to evening prayers'],
+  es: ['Mañana y tarde', 'Fórmula de la mañana', 'Fórmula de la tarde', 'Solo por la mañana', 'Solo por la tarde', 'Ver las súplicas de la mañana', 'Ver las súplicas de la tarde'],
+  id: ['Pagi dan petang', 'Lafal pagi', 'Lafal petang', 'Khusus pagi', 'Khusus petang', 'Lihat doa pagi', 'Lihat doa petang'],
+  zh: ['早晚通用', '晨祷词', '晚祷词', '仅限早晨', '仅限傍晚', '查看晨祷词', '查看晚祷词'],
+}
+
+// A passage with no fixed count in either period stays available for free reading.
+function available(p: Passage, evening: boolean) {
+  return p.repeat[evening ? 'evening' : 'morning'] !== null ||
+    p.repeat[evening ? 'morning' : 'evening'] === null
+}
 // Chaque repère contient le début et la fin en millisecondes, puis l'index
 // du mot affiché. Les reprises et les pauses suivent la piste enregistrée.
 const cues: Record<string, number[][]> = timings
@@ -227,7 +240,12 @@ export default function Reader() {
   const { values: counts, update, ready, syncStatus } = useDailyProgress('mathourat')
   const evening = !!counts.evening
   const position = evening ? 'eveningIndex' : 'morningIndex'
-  const index = Math.min(counts[position] ?? 0, passages.length - 1)
+  // Retain the original passage IDs in saved progress when filtering the list.
+  const visible = passages.map((_, i) => i).filter(i => available(passages[i], evening))
+  const index = visible.includes(counts[position]) ? counts[position] : visible[0]
+  const cursor = visible.indexOf(index)
+  const firstVariant = passages.findIndex(p => p.evening)
+  const namesByPeriod = periodLabels[lang]
   const { morning, night, intention, merit, count, done, finish } = labels[lang]
   const base = passages[index]
   const item = evening && base.evening ? { ...base, ...base.evening } : base
@@ -244,7 +262,13 @@ export default function Reader() {
   }
   const completed = passages.filter((_, i) => complete(i)).length
   const next = passages.findIndex((p, i) => p.repeat[period] !== null && !complete(i))
-  const last = index === passages.length - 1
+  const last = cursor === visible.length - 1
+
+  function switchPeriod(toEvening: boolean) {
+    if (evening === toEvening) return
+    if (base.evening) update(toEvening ? 'eveningIndex' : 'morningIndex', index)
+    update('evening', Number(toEvening))
+  }
 
   function go(i: number) {
     update(position, i)
@@ -258,24 +282,31 @@ export default function Reader() {
       <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed" lang={lang}>{introduction[lang]}</p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {[morning, night].map((label, i) => <button key={i} aria-pressed={evening === !!i}
-          disabled={!ready} onClick={() => update('evening', i)} className={evening === !!i ? filled : outline}>
+          disabled={!ready} onClick={() => switchPeriod(!!i)} className={evening === !!i ? filled : outline}>
           {i ? '☾ ' : '☀ '}{label}
         </button>)}
         <select className={outline + ' bg-parchment-50 dark:bg-primary-900'} aria-label={t('common.language')} value={lang} onChange={e => setLang(e.target.value as Lang)}>
           {Object.entries(LANGUAGES).map(([l, value]) => <option value={l} key={l}>{value.label}</option>)}
         </select>
       </div>
+      <button disabled={!ready} className="mt-3 text-sm font-semibold underline underline-offset-4" onClick={() => go(firstVariant)}>
+        {namesByPeriod[evening ? 6 : 5]} ↓
+      </button>
     </div>
     <article className="rounded-3xl border border-parchment-200 bg-white/80 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-6">
+      <p aria-live="polite" className="mb-2 text-center text-sm font-semibold text-primary-700 dark:text-gold-300">
+        {evening ? '☾ ' + night : '☀ ' + morning} · {base.evening ? namesByPeriod[evening ? 2 : 1]
+          : available(base, !evening) ? namesByPeriod[0] : namesByPeriod[evening ? 4 : 3]}
+      </p>
       <select aria-label="Al-Ma’thourât" disabled={!ready} value={index} onChange={e => go(Number(e.target.value))}
         className="mb-2 w-full truncate rounded-xl bg-parchment-100 p-3 font-semibold dark:bg-primary-950">
-        {passages.map((p, i) => <option key={i} value={i}>
-          {complete(i) ? '✓ ' : ''}{i + 1}. {p.repeat[period] === null ? free : p.repeat[period] + ' ×'} · {p.ref ? names[p.ref] + ' · ' + p.ref : (evening && p.evening || p).ph.slice(0, 5).join(' ') + '…'}
+        {passages.map((p, i) => available(p, evening) && <option key={i} value={i}>
+          {complete(i) ? '✓ ' : ''}{i + 1}. {p.evening || !available(p, !evening) ? (evening ? '☾ ' : '☀ ') : ''}{p.repeat[period] === null ? free : p.repeat[period] + ' ×'} · {p.ref ? names[p.ref] + ' · ' + p.ref : (evening && p.evening || p).ph.slice(0, 5).join(' ') + '…'}
         </option>)}
       </select>
       <div className="mb-4 flex items-center gap-3 text-sm">
-        <span>{index + 1} / {passages.length}</span>
-        <progress className="h-1.5 min-w-0 flex-1 accent-gold-500" value={index + 1} max={passages.length} />
+        <span>{cursor + 1} / {visible.length}</span>
+        <progress className="h-1.5 min-w-0 flex-1 accent-gold-500" value={cursor + 1} max={visible.length} />
         <strong className="shrink-0 rounded-full bg-gold-100 px-3 py-1 text-primary-950">{target === null ? free : target + ' ×'}</strong>
       </div>
       {(target === null || target === 1) && <p className="mb-3 text-sm">{target === null ? freeHint : single}</p>}
@@ -287,12 +318,12 @@ export default function Reader() {
       <References passage={base} lang={lang} />
     </article>
     <nav className="fixed inset-x-2 bottom-2 z-10 mx-auto flex max-w-2xl items-center justify-between gap-1 rounded-2xl border border-parchment-200 bg-white p-2 shadow-lg dark:border-primary-700 dark:bg-primary-900">
-      <button className={outline} disabled={!index} aria-label={t('common.previous')} onClick={() => go(index - 1)}>←</button>
+      <button className={outline} disabled={!cursor} aria-label={t('common.previous')} onClick={() => go(visible[cursor - 1])}>←</button>
       <button className={filled} disabled={!ready || reached} onClick={() => update(key(index), target ?? 1000000, true)}>
         {reached ? '✓ ' : '+ '}{count} · {target === null ? current : current + '/' + target}
       </button>
       <button className={outline} disabled={!ready} aria-label={t('common.restart')} onClick={() => update(key(index), 0)}>↺</button>
-      <button className={outline} aria-label={last ? finish : t('common.next')} disabled={!ready || (last && (next < 0 || next === index))} onClick={() => go(last ? next : index + 1)}>→</button>
+      <button className={outline} aria-label={last ? finish : t('common.next')} disabled={!ready || (last && (next < 0 || next === index))} onClick={() => go(last ? next : visible[cursor + 1])}>→</button>
     </nav>
     <div className="mt-4 pb-20 text-center text-sm" role="status">{tracked} · {completed} / {targets}{next < 0 && ' ✓ ' + done}
       <ProgressStatus lang={lang} status={syncStatus} />

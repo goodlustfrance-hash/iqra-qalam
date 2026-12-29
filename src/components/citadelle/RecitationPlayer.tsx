@@ -126,9 +126,14 @@ const Translation = memo(function Translation({ dua }: { dua: CitadelleDua }) {
   )
 })
 
-export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
-  const progressToday = useDailyProgress('citadelle:' + duas[0].id)
-  const selected = progressToday.values.evening ? 'evening' : 'morning'
+export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
+  const progressToday = useDailyProgress('citadelle:' + all[0].id)
+  const selected: Period = progressToday.values.evening ? 'evening' : 'morning'
+  const timed = all.some(dua => dua.plan.period === 'both')
+  const duas = useMemo(() => all
+    .filter(({ plan }) => plan.period !== (selected === 'evening' ? 'morning' : 'evening'))
+    .map(dua => selected === 'evening' && dua.evening ? { ...dua, ...dua.evening } : dua),
+  [all, selected])
   const owner = useRef(Symbol('citadelle'))
   const [player] = useState(() => new WordAudio())
   const audio = useRef<HTMLAudioElement>(null)
@@ -147,6 +152,11 @@ export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
     player.stop()
     setPlayback(null)
   }, [player])
+
+  useEffect(() => {
+    stop()
+    setError(null)
+  }, [selected, stop])
 
   useEffect(() => {
     const off = onAudioClaim(id => {
@@ -257,23 +267,24 @@ export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
   return (
     <>
       <audio ref={audio} preload="none" />
-      {duas.length > 1 && (
-        <div className="mb-5 text-center">
-          <button className={primary} onClick={() => playback?.mode === 'chapter' ? toggle() : recite(0, 'chapter')}>
-            {playback?.mode === 'chapter' ? command : '▶ Écouter tout le chapitre'}
-          </button>
-        </div>
-      )}
       <div className="mb-5 text-center text-sm">
-        {duas.some(dua => dua.plan.period === 'both') && (
-          <div role="group" aria-label="Période des compteurs" className="mb-3 flex flex-wrap justify-center gap-2">
+        {timed && (
+          <div role="group" aria-label="Moment de récitation" className="mb-3 flex flex-wrap justify-center gap-2">
             {(['morning', 'evening'] as const).map(period => (
               <button key={period} type="button" aria-pressed={selected === period}
                 disabled={!progressToday.ready} className={selected === period ? primary : secondary} onClick={() => progressToday.update('evening', Number(period === 'evening'))}>
-                Compteurs du {period === 'morning' ? 'matin' : 'soir'}
+                {period === 'morning' ? '☀ Matin' : '☾ Soir'}
               </button>
             ))}
           </div>
+        )}
+        {timed && <p aria-live="polite" className="mb-3 font-semibold">
+          {duas.length} fiches du {selected === 'morning' ? 'matin' : 'soir'} · <a className="underline underline-offset-2" href="#dua-77">Voir la première formule adaptée</a>
+        </p>}
+        {duas.length > 1 && (
+          <button disabled={timed && !progressToday.ready} className={cn(primary, 'mb-3')} onClick={() => playback?.mode === 'chapter' ? toggle() : recite(0, 'chapter')}>
+            {playback?.mode === 'chapter' ? command : timed ? (selected === 'morning' ? '▶ Écouter les invocations du matin' : '▶ Écouter les invocations du soir') : '▶ Écouter tout le chapitre'}
+          </button>
         )}
         <p>Appuie sur + pour compter. Le repère 1 indique une lecture simple. Sans nombre précisé dans le récit, le compteur reste libre.</p>
         <ProgressStatus status={progressToday.syncStatus} />
@@ -283,11 +294,16 @@ export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
           const current = playback?.index === index ? playback : null
           const recording = current?.mode === 'dua' || current?.mode === 'chapter'
           return (
-            <li key={dua.id} className="rounded-2xl border border-parchment-200 bg-white/70 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-5">
+            <li key={dua.id} id={`dua-${dua.id}`} className="scroll-mt-24 rounded-2xl border border-parchment-200 bg-white/70 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <span className="rounded-full bg-gold-500 px-2 py-1 text-xs font-bold text-primary-950">
                   {duas.length > 1 ? `${index + 1} / ${duas.length}` : dua.id}
                 </span>
+                {timed && <span className="text-center text-xs font-semibold text-primary-700 dark:text-gold-300">
+                  {dua.evening ? (selected === 'morning' ? '☀ Formule du matin' : '☾ Formule du soir')
+                    : dua.plan.period === 'day' ? 'Sur la journée' : dua.plan.period === 'both' ? 'Matin et soir'
+                    : selected === 'morning' ? '☀ Matin uniquement' : '☾ Soir uniquement'}
+                </span>}
                 {duas.length > 1 && <span className="text-xs font-medium">Hisn al-Muslim n° {dua.id}</span>}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -325,7 +341,7 @@ export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
           )}
           <span className="pl-2 text-sm">
             {playback.status === 'loading' ? 'Chargement…' : playback.mode === 'sequence'
-              ? `Mot ${(playback.word ?? 0) + 1} / ${duas[playback.index].words.length}`
+              ? `Mot ${(playback.word ?? 0) + 1} / ${duas[playback.index]?.words.length ?? 0}`
               : `Invocation ${playback.index + 1} / ${duas.length}`}
           </span>
           <button className={cn(primary, 'ml-auto')} onClick={toggle}>{command}</button>
