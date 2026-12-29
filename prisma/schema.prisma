@@ -25,6 +25,14 @@ model User {
   memorizations Memorization[]
   progress      ReadingProgress?
   dailyCounters DailyCounter[]
+  qalam         QalamProgress?
+}
+
+model QalamProgress {
+  userId   String @id
+  revision Int @default(0)
+  payload  String
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model DailyCounter {

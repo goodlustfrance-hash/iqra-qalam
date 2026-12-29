@@ -1,5 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useSession } from 'next-auth/react'
+import { useQalamProgress } from './useQalamProgress'
 import { Header } from '@/components/Header'
 import { CalligraphyCanvas } from '@/components/CalligraphyCanvas'
 import { PlayButton } from '@/components/PlayButton'
@@ -10,11 +12,11 @@ import { phrases, strokes, unmarked } from './models'
 const tabs = ['Lettres', 'Mots', 'Phrases', 'Création libre']
 const outline = 'rounded-xl border border-primary-300 px-3 py-2 text-sm font-semibold hover:border-gold-500 disabled:opacity-40 dark:border-primary-600'
 const active = 'bg-primary-700 text-white dark:bg-gold-400 dark:text-primary-950'
-const storage = 'iqra:qalam:practice:v1'
-
-function Puzzle({ text, sentence, onSolved }: { text: string, sentence: boolean, onSolved: (value: boolean) => void }) {
+function Puzzle({ text, sentence, position, onProgress }: {
+  text: string, sentence: boolean, position: number, onProgress: (value: number) => void
+}) {
   const tokens = sentence ? text.split(' ') : Array.from(unmarked(text))
-  const [chosen, choose] = useState<number[]>([])
+  const chosen = tokens.slice(0, position)
   const [hint, setHint] = useState(false)
   const [incorrect, setIncorrect] = useState(false)
   const order = tokens.map((_,i) => i).reverse()
@@ -22,22 +24,21 @@ function Puzzle({ text, sentence, onSolved }: { text: string, sentence: boolean,
   const solved = chosen.length === tokens.length
   function pick(i: number) {
     if (tokens[i] !== tokens[chosen.length]) { setIncorrect(true); return }
-    choose([...chosen,i])
+    onProgress(chosen.length + 1)
     setIncorrect(false)
     setHint(false)
-    if (chosen.length + 1 === tokens.length) onSolved(true)
   }
   return <div className="my-4 rounded-2xl bg-parchment-100 p-4 dark:bg-primary-950">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-semibold">{sentence ? 'Remets les mots dans l’ordre.' : 'Assemble les lettres du mot.'} Commence à droite.</h3>
-      <button className="text-sm font-medium underline" onClick={() => { if (solved) { choose([]); setIncorrect(false); onSolved(false) } else setHint(true) }}>{solved ? 'Rejouer' : 'Un indice'}</button>
+      <button className="text-sm font-medium underline" onClick={() => { if (solved) { onProgress(0); setIncorrect(false) } else setHint(true) }}>{solved ? 'Rejouer' : 'Un indice'}</button>
     </div>
     <div className="my-3 min-h-16 rounded-xl border border-dashed border-primary-400 px-4 text-right font-arabic text-3xl" lang="ar" dir="rtl" aria-live="polite">
-      {chosen.map(i => tokens[i]).join(sentence ? ' ' : '')}{!solved && <span className="text-gold-600"> …</span>}
+      {chosen.join(sentence ? ' ' : '')}{!solved && <span className="text-gold-600"> …</span>}
     </div>
     <div dir="rtl" className="flex flex-wrap justify-center gap-2">
-      {order.map(i => <button key={i} disabled={chosen.includes(i)} onClick={() => pick(i)} lang="ar"
-        className={cn('min-w-12 rounded-xl border bg-white px-3 font-arabic text-2xl text-primary-900 shadow-sm disabled:opacity-30',hint && tokens[i]===tokens[chosen.length] && !chosen.includes(i) ? 'border-amber-600 ring-2 ring-amber-400' : 'border-parchment-300')}>{tokens[i]}</button>)}
+      {order.map(i => <button key={i} disabled={i < chosen.length} onClick={() => pick(i)} lang="ar"
+        className={cn('min-w-12 rounded-xl border bg-white px-3 font-arabic text-2xl text-primary-900 shadow-sm disabled:opacity-30',hint && i===chosen.length ? 'border-amber-600 ring-2 ring-amber-400' : 'border-parchment-300')}>{tokens[i]}</button>)}
     </div>
     <p role="status" className="mt-2 text-center text-sm font-semibold">{solved ? '★ Bien joué ! À toi de l’écrire maintenant.' : incorrect ? 'Essaie encore. Écoute le modèle ou demande un indice.' : chosen.length + ' / ' + tokens.length}</p>
   </div>
@@ -64,12 +65,23 @@ function Composer({ onCreate }: { onCreate: (text: string) => void }) {
 }
 
 export default function QalamPage() {
-  const [mode, setMode] = useState(0)
-  const [letterIndex, setLetter] = useState(0)
-  const [phraseIndex, setPhrase] = useState(0)
+  const { data, status } = useSession()
+  const account = data?.user?.id
+  return <><Header />{status === 'loading' ? <Loading /> : <Workshop key={account ?? 'guest'} account={account} />}</>
+}
+
+function Loading() {
+  return <main role="status" className="py-12 text-center">Chargement de ta progression Qalam…</main>
+}
+
+function Workshop({ account }: { account?: string }) {
+  const { stars, steps, update, status } = useQalamProgress(account)
+  const [free, setFree] = useState(false)
+  const mode = free ? 3 : steps.mode?.value ?? 0
+  const letterIndex = steps.letter?.value ?? 0
+  const phraseIndex = steps.phrase?.value ?? 0
   const [custom, setCustom] = useState('')
-  const [stars, setStars] = useState<string[]>([])
-  const [solved, setSolved] = useState(false)
+  if (status === 'loading') return <Loading />
   const letter = letters[letterIndex]
   const forms = getLetterForms(letter)
   const sentence = mode === 2
@@ -80,37 +92,36 @@ export default function QalamPage() {
     : sentence ? phrases[index] : [custom,'','']
   const id = mode + '-' + index
   const prompt = mode===0 ? letter.char : unmarked(arabic).replace(/[،؟!.]/g,'')
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storage) || '[]')
-      if (Array.isArray(saved)) setStars(saved.filter(item => typeof item === 'string'))
-    } catch {}
-  }, [])
+  const position = steps[id]?.value ?? 0
+  const solved = position >= (sentence ? arabic.split(' ').length : prompt.length)
   function reward() {
     if (mode === 3 || stars.includes(id)) return
-    const saved = [...stars,id]
-    setStars(saved)
-    try { localStorage.setItem(storage, JSON.stringify(saved)) } catch {}
+    update({}, id)
+  }
+  function setMode(n: number) {
+    setFree(n === 3)
+    if (n !== 3) update({ mode: n })
   }
   function select(n: number) {
     if (index === n) return
-    if (sentence) setPhrase(n)
-    else setLetter(n)
-    setSolved(false)
+    update({ mode, [sentence ? 'phrase' : 'letter']: n })
   }
   const writing = mode===0 || mode===3 || solved
-  return <>
-    <Header />
-    <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6">
+  return <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6">
       <header className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-3 text-3xl font-bold">Qalam <span className="font-arabic text-4xl text-gold-600" lang="ar">قلم</span></h1>
           <p className="text-sm">Du premier trait à ta première phrase en arabe.</p>
+          <p role="status" className="mt-1 text-xs font-medium text-primary-700 dark:text-gold-300">
+            {status === 'local' ? 'Sur cet appareil · Connecte-toi pour synchroniser tes progrès.'
+              : status === 'synced' ? '✓ Progression synchronisée avec ton compte'
+              : status === 'pending' ? 'Synchronisation…' : 'Synchronisation en attente · Nouvel essai automatique'}
+          </p>
         </div>
-        <div title="Modèles tracés sur cet appareil" className="shrink-0 rounded-full bg-gold-100 px-3 py-2 text-sm font-bold text-primary-950">★ {stars.length} / {letters.length*2+phrases.length}</div>
+        <div title="Modèles réussis" className="shrink-0 rounded-full bg-gold-100 px-3 py-2 text-sm font-bold text-primary-950">★ {stars.length} / {letters.length*2+phrases.length}</div>
       </header>
       <nav className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Exercices d’écriture">
-        {tabs.map((title,i)=><button key={title} aria-pressed={mode===i} className={cn(outline,mode===i && active)} onClick={()=>{if(mode!==i){setMode(i);setSolved(false)}}}>{title}</button>)}
+        {tabs.map((title,i)=><button key={title} aria-pressed={mode===i} className={cn(outline,mode===i && active)} onClick={()=>{if(mode!==i)setMode(i)}}>{title}</button>)}
       </nav>
       <div className="rounded-3xl border border-parchment-200 bg-white/80 p-4 shadow-sm dark:border-primary-800 dark:bg-primary-900/70 sm:p-6">
         {mode===3 ? <Composer onCreate={setCustom} /> : <>
@@ -143,9 +154,9 @@ export default function QalamPage() {
             <div className="mb-2 grid grid-cols-4 text-center text-xs">
               {Object.values(forms).map((form,i)=><div key={i}>{['Isolée','Début','Milieu','Fin'][i]}<div className="font-arabic text-2xl" lang="ar">{form}</div></div>)}
             </div>
-            <p className="mb-4 text-sm">{letter.connectsAfter?'Cette lettre peut se lier à la suivante.':'Cette lettre ne se lie pas à la lettre qui vient à sa gauche.'} <button className="font-semibold underline" onClick={()=>{setMode(1);setSolved(false)}}>Écrire « {letter.example.meaning} »</button></p>
+            <p className="mb-4 text-sm">{letter.connectsAfter?'Cette lettre peut se lier à la suivante.':'Cette lettre ne se lie pas à la lettre qui vient à sa gauche.'} <button className="font-semibold underline" onClick={()=>setMode(1)}>Écrire « {letter.example.meaning} »</button></p>
           </details>}
-          {(mode===1 || mode===2) && <Puzzle text={arabic} sentence={sentence} onSolved={setSolved} />}
+          {(mode===1 || mode===2) && <Puzzle text={arabic} sentence={sentence} position={position} onProgress={n=>update({ [id]: n })} />}
           {writing && <>
             <p className="mb-3 text-sm">{mode===0?'Regarde le geste, puis suis le trait doré avec ton doigt ou ton stylet.':'Recopie les lettres liées, sans les voyelles brèves. Garde les points des lettres.'} Masque ensuite le modèle pour réessayer de mémoire.</p>
             <CalligraphyCanvas guideLetter={prompt} paths={mode===0?strokes[letter.char]:undefined} onSuccess={reward} />
@@ -154,7 +165,6 @@ export default function QalamPage() {
           </>}
         </div>}
       </div>
-      <p className="mt-4 text-center text-xs">Gagne une étoile par modèle réussi. Tes étoiles sont conservées sur cet appareil.</p>
+      <p className="mt-4 text-center text-xs">Gagne une étoile par modèle réussi. Les tracés et les créations libres ne sont pas synchronisés.</p>
     </main>
-  </>
 }
