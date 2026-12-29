@@ -80,7 +80,7 @@ async function sync(key: string, account: string, scope: string) {
   }
 }
 
-export function useDailyProgress(scope: string) {
+export function useDailyProgress(scope: string, periodLinks = false) {
   const { data, status } = useSession()
   const account = data?.user?.id
   const key = status === 'loading' ? '' : `iqra:daily:v1:${account ?? 'guest'}:${scope}`
@@ -138,5 +138,14 @@ export function useDailyProgress(scope: string) {
     notify(key, account ? 'waiting' : 'local')
     if (account) void sync(key, account, scope)
   }, [key, account, scope])
-  return { values: state.key === key ? state.values : empty, update, ready: !!key && state.key === key, syncStatus: state.syncStatus }
+  const ready = !!key && state.key === key
+  useEffect(() => {
+    if (!periodLinks || !ready) return
+    const hash = window.location.hash
+    if (hash === '#matin' || hash === '#soir') {
+      update('evening', Number(hash === '#soir'))
+      window.history.replaceState(window.history.state, '', location.pathname + location.search)
+    }
+  }, [periodLinks, ready, update])
+  return { values: state.key === key ? state.values : empty, update, ready, syncStatus: state.syncStatus }
 }

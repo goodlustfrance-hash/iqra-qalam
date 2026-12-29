@@ -11,6 +11,11 @@ import { translations, type Lang } from '@/lib/i18n/translations'
 
 export const dynamic = 'force-dynamic'
 
+const periodNames = {
+  fr: ['Matin', 'Soir'], en: ['Morning', 'Evening'], es: ['Mañana', 'Tarde'],
+  id: ['Pagi', 'Petang'], zh: ['早晨', '傍晚'],
+}
+
 const invocationNews = {
   fr: ['Nouveautés', 'Tes invocations au quotidien', 'Écoute mot à mot et suis la phonétique surlignée sous chaque mot arabe. Connecte-toi pour retrouver tes compteurs sur tous tes appareils.', 'Matin et soir', 'Citadelle du musulman', '267 invocations et leurs bienfaits'],
   en: ['New', 'Your daily supplications', 'Listen word by word and follow the highlighted pronunciation under each Arabic word. Sign in to sync counters across devices.', 'Morning and evening', 'Fortress of the Muslim', '267 supplications and their benefits'],
@@ -71,11 +76,21 @@ export default async function HomePage() {
           <h2 className="mt-1 text-xl font-semibold">{title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-parchment-100">{details}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[['/mathourat', 'Al-Ma’thourât', times], ['/citadelle', fortress, benefits]].map(([href, name, description]) => (
-              <Link key={href} href={href} className="rounded-xl border border-gold-300/40 bg-white/5 px-4 py-3 transition hover:border-gold-300 hover:bg-white/10">
-                <span className="flex justify-between gap-2 font-semibold text-gold-200">{name}<span aria-hidden>→</span></span>
-                <span className="text-sm text-parchment-100">{description}</span>
-              </Link>
+            {[['/mathourat', 'Al-Ma’thourât', times, '/mathourat'], ['/citadelle', fortress, benefits, '/citadelle/27']].map(([href, name, description, reader]) => (
+              <div key={href} className="flex flex-col rounded-xl border border-gold-300/40 bg-white/5 p-3">
+                <Link href={href} className="mb-3 block flex-1 rounded-md hover:underline">
+                  <span className="flex justify-between gap-2 font-semibold text-gold-200">{name}<span aria-hidden>→</span></span>
+                  <span className="text-sm text-parchment-100">{description}</span>
+                </Link>
+                <div className="grid grid-cols-2 gap-2 text-center text-sm font-semibold">
+                  {['matin', 'soir'].map((period, i) => (
+                    <Link key={period} href={reader + '#' + period} aria-label={name + ' · ' + periodNames[lang][i]}
+                      className={`flex min-h-11 items-center justify-center gap-1 rounded-lg transition hover:brightness-110 ${i ? 'bg-indigo-950 text-indigo-50 ring-1 ring-inset ring-indigo-400' : 'bg-amber-100 text-amber-950'}`}>
+                      <span aria-hidden className="text-lg">{i ? '☾' : '☀'}</span>{periodNames[lang][i]}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </section>

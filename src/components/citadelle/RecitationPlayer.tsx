@@ -135,18 +135,9 @@ const Translation = memo(function Translation({ dua }: { dua: CitadelleDua }) {
 })
 
 export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
-  const progressToday = useDailyProgress('citadelle:' + all[0].id)
-  const selected: Period = progressToday.values.evening ? 'evening' : 'morning'
   const timed = all.some(dua => dua.plan.period === 'both')
-  const { ready, update } = progressToday
-  useEffect(() => {
-    if (!timed || !ready) return
-    const hash = window.location.hash
-    if (hash === '#matin' || hash === '#soir') {
-      update('evening', Number(hash === '#soir'))
-      window.history.replaceState(window.history.state, '', location.pathname + location.search)
-    }
-  }, [timed, ready, update])
+  const progressToday = useDailyProgress('citadelle:' + all[0].id, timed)
+  const selected: Period = progressToday.values.evening ? 'evening' : 'morning'
   const duas = useMemo(() => all
     .filter(({ plan }) => plan.period !== (selected === 'evening' ? 'morning' : 'evening'))
     .map(dua => selected === 'evening' && dua.evening ? { ...dua, ...dua.evening } : dua),

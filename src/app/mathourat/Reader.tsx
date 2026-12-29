@@ -247,7 +247,7 @@ const names: Record<string, string> = {
 
 export default function Reader() {
   const { lang, setLang, t } = useT()
-  const { values: counts, update, ready, syncStatus } = useDailyProgress('mathourat')
+  const { values: counts, update, ready, syncStatus } = useDailyProgress('mathourat', true)
   const evening = !!counts.evening
   const position = evening ? 'eveningIndex' : 'morningIndex'
   // Retain the original passage IDs in saved progress when filtering the list.
