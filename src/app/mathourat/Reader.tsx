@@ -9,7 +9,7 @@ import { LANGUAGES, type Lang } from '@/lib/i18n/translations'
 import { ArabicWords } from '@/components/citadelle/ArabicWords'
 import { References } from './References'
 import { Grading } from './Grading'
-import { useDailyProgress } from '@/lib/useDailyProgress'
+import { useDailyProgress, useResumeReading } from '@/lib/useDailyProgress'
 
 import { ProgressStatus } from '@/components/ProgressStatus'
 import { PeriodPreview } from '@/components/PeriodPreview'
@@ -247,7 +247,8 @@ const names: Record<string, string> = {
 
 export default function Reader() {
   const { lang, setLang, t } = useT()
-  const { values: counts, update, ready, syncStatus } = useDailyProgress('mathourat', true)
+  const progress = useDailyProgress('mathourat', true)
+  const { values: counts, update, ready, syncStatus } = progress
   const evening = !!counts.evening
   const position = evening ? 'eveningIndex' : 'morningIndex'
   // Retain the original passage IDs in saved progress when filtering the list.
@@ -273,6 +274,7 @@ export default function Reader() {
   }
   const completed = passages.filter((_, i) => complete(i)).length
   const next = passages.findIndex((p, i) => p.repeat[period] !== null && !complete(i))
+  useResumeReading(progress, next < 0 ? 'period-complete' : 'passage', next < 0 ? undefined : next)
   const last = cursor === visible.length - 1
 
   function switchPeriod(toEvening: boolean) {
@@ -318,7 +320,10 @@ export default function Reader() {
           document.getElementById('passage')?.scrollIntoView({ block: 'start' })
         }} />
     </div>
-    <article id="passage" className="scroll-mt-24 rounded-3xl border border-parchment-200 bg-white/80 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-6">
+    {next < 0 && <p id="period-complete" tabIndex={-1} className="mb-4 scroll-mt-24 rounded-xl bg-emerald-100 p-4 text-center font-semibold text-emerald-950">
+      ✓ {evening ? night : morning} · {done} · {completed}/{targets}
+    </p>}
+    <article id="passage" tabIndex={-1} className="scroll-mt-24 rounded-3xl border border-parchment-200 bg-white/80 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-6">
       <p aria-live="polite" className="mb-2 text-center text-sm font-semibold text-primary-700 dark:text-gold-300">
         {evening ? '☾ ' + night : '☀ ' + morning} · {base.evening ? namesByPeriod[evening ? 2 : 1]
           : available(base, !evening) ? namesByPeriod[0] : namesByPeriod[evening ? 4 : 3]}

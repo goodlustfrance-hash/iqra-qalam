@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { ArabicWords } from './ArabicWords'
 import { DegreeBadge } from './DegreeBadge'
 import { WordAudio } from './WordAudio'
-import { useDailyProgress } from '@/lib/useDailyProgress'
+import { useDailyProgress, useResumeReading } from '@/lib/useDailyProgress'
 import { ProgressStatus } from '@/components/ProgressStatus'
 import { PeriodPreview } from '@/components/PeriodPreview'
 
@@ -142,6 +142,17 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
     .filter(({ plan }) => plan.period !== (selected === 'evening' ? 'morning' : 'evening'))
     .map(dua => selected === 'evening' && dua.evening ? { ...dua, ...dua.evening } : dua),
   [all, selected])
+  const next = timed && duas.find(({ id, plan }) => {
+    if (plan.period === 'day') return false
+    const prefix = id + '-' + selected
+    const short = progressToday.values[prefix + '-short'] === 1
+    return plan.steps.some(([, count], index) => {
+      if (count === null) return false
+      const target = short ? 1 : count
+      return (progressToday.values[`${prefix}-${index}-${target}`] ?? 0) < target
+    })
+  })
+  useResumeReading(progressToday, !timed ? undefined : next ? 'dua-' + next.id : 'period-complete')
   const owner = useRef(Symbol('citadelle'))
   const [player] = useState(() => new WordAudio())
   const audio = useRef<HTMLAudioElement>(null)
@@ -296,13 +307,16 @@ export function RecitationPlayer({ duas: all }: { duas: CitadelleDua[] }) {
         )}
         <p>Appuie sur + pour compter. Le repère 1 indique une lecture simple. Sans nombre précisé dans le récit, le compteur reste libre.</p>
         <ProgressStatus status={progressToday.syncStatus} />
+        {timed && !next && <p id="period-complete" tabIndex={-1} className="mt-4 scroll-mt-24 rounded-xl bg-emerald-100 p-4 font-semibold text-emerald-950">
+          ✓ Lecture du {selected === 'morning' ? 'matin' : 'soir'} terminée
+        </p>}
       </div>
       <ol className="space-y-5">
         {duas.map((dua, index) => {
           const current = playback?.index === index ? playback : null
           const recording = current?.mode === 'dua' || current?.mode === 'chapter'
           return (
-            <li key={dua.id} id={`dua-${dua.id}`} className="scroll-mt-24 rounded-2xl border border-parchment-200 bg-white/70 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-5">
+            <li key={dua.id} id={`dua-${dua.id}`} tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-parchment-200 bg-white/70 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <span className="rounded-full bg-gold-500 px-2 py-1 text-xs font-bold text-primary-950">
                   {duas.length > 1 ? `${index + 1} / ${duas.length}` : dua.id}

@@ -48,7 +48,7 @@ export function HomeProgress({ lang, name, reader, goals }: {
         const { count, total, done } = totals(list, values)
         const summary = ready ? `${text[2]} ${done}/${list.length} · ${text[3]} ${count}/${total}` : '…'
         return (
-          <Link key={period} href={reader + (i ? '#soir' : '#matin')}
+          <Link key={period} href={reader + (i ? '#reprendre-soir' : '#reprendre-matin')}
             aria-label={name + ' · ' + text[i] + ' · ' + summary}
             className={`rounded-lg px-2 py-2 tabular-nums transition hover:brightness-110 ${i ? 'bg-indigo-950 text-indigo-50 ring-1 ring-inset ring-indigo-400' : 'bg-amber-100 text-amber-950'}`}>
             <span className="flex items-center justify-center gap-1">

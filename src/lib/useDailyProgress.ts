@@ -149,3 +149,32 @@ export function useDailyProgress(scope: string, periodLinks = false) {
   }, [periodLinks, ready, update])
   return { values: state.key === key ? state.values : empty, update, ready, syncStatus: state.syncStatus }
 }
+
+// Consume the home shortcut once. Later syncs and counter taps must never move the reader.
+export function useResumeReading(
+  progress: ReturnType<typeof useDailyProgress>,
+  targetId: string | undefined,
+  passageIndex?: number,
+) {
+  const { ready, syncStatus, update, values } = progress
+  useEffect(() => {
+    if (!ready || !targetId) return
+    const hash = window.location.hash
+    if (hash !== '#reprendre-matin' && hash !== '#reprendre-soir') return
+    const evening = hash === '#reprendre-soir'
+    if (!!values.evening !== evening) {
+      update('evening', Number(evening))
+      return
+    }
+    if (syncStatus === 'waiting') return
+    const target = document.getElementById(targetId)
+    if (!target) return
+    window.history.replaceState(window.history.state, '', location.pathname + location.search)
+    const position = evening ? 'eveningIndex' : 'morningIndex'
+    if (passageIndex !== undefined && values[position] !== passageIndex) {
+      update(position, passageIndex)
+    }
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [ready, syncStatus, values, update, targetId, passageIndex])
+}
