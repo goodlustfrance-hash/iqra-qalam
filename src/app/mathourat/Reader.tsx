@@ -71,6 +71,15 @@ const labels = {
 }
 
 type Passage = typeof passages[number]
+// Index de départ dans le recueil complet, indépendant des filtres matin et soir.
+const starts = [0, 5, 8, 12, 15, 21, 24]
+const chapters = {
+  fr: ['Choisir un chapitre', 'Ouverture et versets du Coran', 'Les trois sourates protectrices', 'Formules du matin et du soir', 'Louange et gratitude', 'Protection et santé', 'Pardon et unicité d’Allah', 'Invocations de clôture'],
+  en: ['Choose a chapter', 'Opening and Quranic verses', 'Three protective surahs', 'Morning and evening prayers', 'Praise and gratitude', 'Protection and health', 'Forgiveness and oneness of Allah', 'Closing prayers'],
+  es: ['Elegir un capítulo', 'Apertura y versículos del Corán', 'Tres suras protectoras', 'Súplicas de la mañana y de la tarde', 'Alabanza y gratitud', 'Protección y salud', 'Perdón y unicidad de Alá', 'Súplicas finales'],
+  id: ['Pilih bab', 'Pembukaan dan ayat Al-Qur’an', 'Tiga surah pelindung', 'Doa pagi dan petang', 'Pujian dan syukur', 'Perlindungan dan kesehatan', 'Ampunan dan tauhid', 'Doa penutup'],
+  zh: ['选择章节', '开篇和古兰经经文', '三篇护佑经文', '早晚祈祷', '赞颂与感恩', '庇护与健康', '求饶与认主独一', '结束祈祷'],
+}
 const periodLabels = {
   fr: ['Matin et soir', 'Formule du matin', 'Formule du soir', 'Matin uniquement', 'Soir uniquement', 'Voir les formules du matin', 'Voir les formules du soir'],
   en: ['Morning and evening', 'Morning wording', 'Evening wording', 'Morning only', 'Evening only', 'Go to morning prayers', 'Go to evening prayers'],
@@ -245,6 +254,7 @@ export default function Reader() {
   const visible = passages.map((_, i) => i).filter(i => available(passages[i], evening))
   const index = visible.includes(counts[position]) ? counts[position] : visible[0]
   const cursor = visible.indexOf(index)
+  const chapter = starts.filter(start => start <= index).length - 1
   const firstVariant = passages.findIndex(p => p.evening)
   const namesByPeriod = periodLabels[lang]
   const { morning, night, intention, merit, count, done, finish } = labels[lang]
@@ -290,6 +300,18 @@ export default function Reader() {
           {Object.entries(LANGUAGES).map(([l, value]) => <option value={l} key={l}>{value.label}</option>)}
         </select>
       </div>
+      <label className="mx-auto mt-4 block max-w-lg text-left text-sm font-semibold">
+        {chapters[lang][0]}
+        <select className="mt-1 block w-full truncate rounded-xl border border-gold-400 bg-white p-3 dark:bg-primary-950"
+          disabled={!ready} value={chapter} onChange={event => {
+            update(position, starts[Number(event.target.value)])
+            document.getElementById('passage')?.scrollIntoView({ block: 'start' })
+          }}>
+          {starts.map((start, i) => <option value={i} key={start}>
+            {i + 1}. {chapters[lang][i + 1]} ({visible.filter(n => n >= start && n < (starts[i + 1] ?? passages.length)).length})
+          </option>)}
+        </select>
+      </label>
       <PeriodPreview evening={evening} lang={lang} action={namesByPeriod[evening ? 6 : 5]}
         onClick={() => {
           update(position, firstVariant)

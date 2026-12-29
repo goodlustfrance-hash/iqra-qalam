@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
+import { ChapterPicker } from '@/components/citadelle/ChapterPicker'
 import { RecitationPlayer } from '@/components/citadelle/RecitationPlayer'
 import { CITADELLE_CHAPTERS } from '@/lib/citadelle-index'
 import { getCitadelleChapter } from '@/lib/citadelle'
@@ -35,6 +36,7 @@ export default function CitadelleChapterPage({ params }: { params: { id: string 
           ← La Citadelle du Musulman
         </Link>
 
+        <ChapterPicker id={chapter.id} />
         <div className="mb-6 text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-gold-600 dark:text-gold-400">
             Chapitre {chapter.id} sur {CITADELLE_CHAPTERS.length}
