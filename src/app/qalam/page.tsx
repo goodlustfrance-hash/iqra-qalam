@@ -77,7 +77,7 @@ function Composer({ pages = {}, update }: ReturnType<typeof useQalamProgress>) {
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <button className={outline} onClick={()=>setDraft(draft.trim().split(/\s+/).slice(0,-1).join(' '))}>Retirer un mot</button>
-      <button className={cn(outline,active)} disabled={!validPhrase(text) || !!full} onClick={()=>open(existing?.[0] ?? crypto.randomUUID(),text)}>Écrire ma phrase</button>
+      <button className={cn(outline,active)} disabled={!validPhrase(text) || !!full} onClick={()=>open(existing?.[0] ?? 'f-' + crypto.randomUUID(),text)}>Écrire ma phrase</button>
       <button className={outline} onClick={()=>update({},undefined,{draft:{text:''},selected:{text:''}})}>Nouvelle phrase</button>
     </div>
     <p className="text-xs">Jusqu’à 32 caractères arabes, espaces compris, hors voyelles brèves. La composition libre ne vérifie pas la grammaire.</p>
