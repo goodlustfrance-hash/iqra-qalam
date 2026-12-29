@@ -59,7 +59,7 @@ export default function CitadelleChapterPage({ params }: { params: { id: string 
           </p>
           <p className="mt-2">
             Les fiches indiquent le recueil ou le spécialiste retenu. Les avis peuvent varier selon les chaînes et les éditions.
-            Les liens vers les <a className="underline" href="https://github.com/fawazahmed0/hadith-api">données de classement</a> permettent de consulter les évaluations par spécialiste.
+            Ouvre « Avis des savants » sur les fiches qui proposent le détail des évaluations.
           </p>
         </details>
 

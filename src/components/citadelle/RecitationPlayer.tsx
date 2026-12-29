@@ -22,7 +22,7 @@ const primary = 'rounded-full bg-primary-700 px-4 py-2 text-sm font-semibold tex
 const secondary = 'rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold hover:border-gold-500 dark:border-primary-600'
 
 function Grading({ grading }: { grading: CitadelleDua['grading'] }) {
-  const { degree, scope, authority, label, url, note, other, collection, record } = grading
+  const { degree, scope, authority, label, url, note, other, opinions } = grading
   const link = 'font-medium underline underline-offset-2'
   return (
     <div className="mt-4 rounded-xl bg-parchment-100/80 p-3 text-sm leading-relaxed dark:bg-primary-950/60">
@@ -38,11 +38,18 @@ function Grading({ grading }: { grading: CitadelleDua['grading'] }) {
       </p>
       {note && <p className="mt-1">{note}</p>}
       {other && <p className="mt-1"><strong>Autre avis</strong> · {other}</p>}
-      {collection && record && (
-        <a className={cn(link, 'mt-1 inline-block text-xs')}
-          href={`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-${collection}/${record}.json`}>
-          Consulter les classements (JSON)
-        </a>
+      {opinions && opinions.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer py-1 font-semibold">Avis des savants</summary>
+          <dl className="divide-y divide-primary-500/20">
+            {opinions.map(({ name, grade }) => (
+              <div key={name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <dt>{name}</dt>
+                <dd><DegreeBadge tone={/faible/i.test(grade) ? 'red' : /authentique/i.test(grade) ? 'green' : 'blue'}>{grade}</DegreeBadge></dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
     </div>
   )

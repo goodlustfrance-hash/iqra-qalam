@@ -33,6 +33,7 @@ export interface CitadelleDua {
     other?: string
     collection?: string
     record?: string
+    opinions?: { name: string, grade: string }[]
   }
   /** Début, fin en millisecondes et index dans words. */
   cues: number[][]

@@ -28,12 +28,12 @@ const arnaut = 'Chu‘ayb al-Arna’ût'
 const zai = 'Zubair Ali Zai'
 const dorar = (id: string) => 'https://dorar.net/h/' + id + '?osoul=1'
 const sunnah = (id: string) => 'https://sunnah.com/' + id
-const record = (id: string) => 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-' + id.replace(':', '/') + '.json'
+const sourceLabel = tr('Lire le récit', 'Read the report', 'Leer el relato', 'Baca riwayat', '阅读原文')
 function opinion(grade: Grade, author: string, url: string, separate = false): Opinion {
   return { grade, author, url, separate }
 }
 function hadith(grade: Grade, author: string, id: string): Opinion {
-  return opinion(grade, author, record(id))
+  return opinion(grade, author, sunnah(id))
 }
 const protect: Review = {
   opinions: [hadith('hasan', albani + ' · Ahmad Châkir', 'tirmidhi:3575'), hadith('chain', zai, 'tirmidhi:3575')],
@@ -100,7 +100,7 @@ const reviews: Record<string, Review> = {
     note: tr('Muslim mentionne le soir. La version d’At-Tirmidhî précise trois répétitions le soir.', 'Muslim mentions the evening. At-Tirmidhi specifies three repetitions in the evening.', 'Muslim menciona la tarde. At-Tirmidhi precisa tres repeticiones por la tarde.', 'Muslim menyebut waktu petang. At-Tirmidzi menyebut tiga kali pada petang hari.', '穆斯林提到傍晚，提尔密济的版本提到傍晚诵读三遍。'),
   },
   'al-hamm-wal-hazan.mp3': {
-    opinions: [opinion('sahih', 'Al-Bukhârî 6369', sunnah('bukhari:6369')), opinion('weak', albani + ' · Abû Dâwûd 1555', record('abudawud:1555'), true)],
+    opinions: [opinion('sahih', 'Al-Bukhârî 6369', sunnah('bukhari:6369')), opinion('weak', albani + ' · Abû Dâwûd 1555', sunnah('abudawud:1555'), true)],
     note: tr('Al-Bukhârî rapporte une formule proche. Le récit qui précise le matin et le soir est distinct.', 'Al-Bukhari reports similar wording. A separate report specifies morning and evening.', 'Al-Bujari recoge una fórmula similar. Otro relato especifica la mañana y la tarde.', 'Al-Bukhari meriwayatkan redaksi serupa. Riwayat lain menyebut pagi dan petang.', '布哈里记载了相近的祷词，另一传述提到早晚。'),
   },
   'afini-fi-badani.mp3': health,
@@ -134,7 +134,9 @@ export function Grading({ recording, lang, verse }: { recording: string; lang: L
           <div key={author} className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             {i > 0 && <strong>{separate ? related[lang] : other[lang]}</strong>}
             <DegreeBadge tone={tone[grade]}>{degree[grade][lang]}</DegreeBadge>
-            <a className="underline underline-offset-2" href={url}>{author}</a>
+            <span>{author}</span>
+            {review.opinions.findIndex(item => item.url === url) === i &&
+              <a className="text-xs underline underline-offset-2" href={url}>{sourceLabel[lang]}</a>}
           </div>
         ))}
       </>}
