@@ -49,13 +49,6 @@ export function Footer() {
         <p className="font-arabic text-xl text-gold-600 dark:text-gold-400">
           رَحِمَهُمُ اللَّه
         </p>
-
-        <div className="mt-5 flex items-center justify-center gap-3">
-          <span className="h-px w-16 bg-gradient-to-r from-transparent via-gold-500/40 to-transparent" />
-        </div>
-        <a href="https://software4u.cloud" className="mt-2 inline-block py-2 text-sm text-primary-800 underline-offset-4 hover:underline dark:text-gold-300">
-          <strong>Software4u</strong> · software4u.cloud
-        </a>
       </div>
     </footer>
   )
