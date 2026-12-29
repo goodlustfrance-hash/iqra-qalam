@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/prepare-dev.cjs",
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "postbuild": "node scripts/prepare-counters.cjs",
     "start": "next start",
     "lint": "next lint",
     "prisma:generate": "prisma generate",

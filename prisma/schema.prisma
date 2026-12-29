@@ -24,6 +24,18 @@ model User {
   bookmarks     Bookmark[]
   memorizations Memorization[]
   progress      ReadingProgress?
+  dailyCounters DailyCounter[]
+}
+
+model DailyCounter {
+  userId String
+  day String
+  scope String
+  revision Int @default(0)
+  payload String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day, scope])
 }
 
 model Account {

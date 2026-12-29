@@ -1,59 +1,60 @@
 'use client'
-import { useState } from 'react'
+
+import { memo, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { speakArabic, prefetchArabic } from '@/lib/audio'
 
-// Lettres arabes proprement dites : ni vocalisation, ni ponctuation.
-const LETTER = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/
-// Tout ce qui n'est ni lettre ni signe de vocalisation (parenthèses,
-// guillemets, virgules arabes, marques coraniques, trait d'allongement).
-const NOT_SPOKEN = /[^\u0621-\u063A\u0641-\u0652\u0670\u0671-\u06D3]/g
+interface Pair {
+  ar: string
+  ph: string
+  before?: string
+  after?: string
+}
 
-/**
- * Texte arabe dont chaque mot se touche pour être entendu seul.
- *
- * Le mot est prononcé sans la ponctuation qui lui est collée, et les signes
- * isolés (tirets, astérisques de fin de verset) ne sont pas des boutons.
- */
-export function ArabicWords({ text, className }: { text: string; className?: string }) {
-  const [state, setState] = useState<{ idx: number; kind: 'loading' | 'playing' } | null>(null)
-  const tokens = text.split(/\s+/).filter(Boolean)
+interface Props {
+  words: Pair[]
+  active: number | null
+  loading?: number | null
+  onWord: (index: number) => void
+}
 
-  const play = async (i: number, spoken: string) => {
-    if (state) return
-    setState({ idx: i, kind: 'loading' })
-    const t = setTimeout(() => setState({ idx: i, kind: 'playing' }), 300)
-    await speakArabic(spoken)
-    clearTimeout(t)
-    setState(null)
-  }
+/** Un seul bouton par paire pour que les deux lignes restent inséparables. */
+export const ArabicWords = memo(function ArabicWords({ words, active, loading, onWord }: Props) {
+  const highlighted = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const button = highlighted.current
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    if (rect.bottom > window.innerHeight - 90 || rect.top < 70) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      button.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' })
+    }
+  }, [active])
 
   return (
-    <p dir="rtl" lang="ar" className={cn('font-arabic text-2xl leading-loose text-primary-900 dark:text-parchment-50 sm:text-3xl', className)}>
-      {tokens.map((token, i) => {
-        if (!LETTER.test(token)) return <span key={i} className="mx-0.5 text-gold-600 dark:text-gold-400">{token} </span>
-        const spoken = token.replace(NOT_SPOKEN, '')
-        const mine = state?.idx === i ? state.kind : null
-        return (
-          <span key={i}>
-            <button
-              type="button"
-              onClick={() => play(i, spoken)}
-              onPointerEnter={() => prefetchArabic(spoken)}
-              onTouchStart={() => prefetchArabic(spoken)}
-              disabled={!!state}
-              className={cn(
-                'rounded px-1 py-0.5 transition disabled:cursor-wait',
-                mine === 'playing' && 'bg-gold-300 ring-2 ring-gold-500 animate-pulse dark:bg-gold-700 dark:ring-gold-400',
-                mine === 'loading' && 'bg-gold-100 ring-2 ring-gold-400 dark:bg-gold-900/50 dark:ring-gold-500',
-                !mine && 'cursor-pointer hover:bg-gold-100 dark:hover:bg-gold-900/40'
-              )}
-            >
-              {token}
-            </button>{' '}
-          </span>
-        )
-      })}
-    </p>
+    <div dir="rtl" lang="ar" className="my-5 flex flex-wrap items-start justify-center gap-x-1 gap-y-3">
+      {words.map(({ ar, ph, before, after }, i) => (
+        <span key={i} className="inline-flex max-w-full items-start">
+          {before && <span aria-hidden className="mt-3 text-xl text-gold-600">{before}</span>}
+          <button
+            type="button"
+            ref={active === i ? highlighted : null}
+            onClick={() => onWord(i)}
+            aria-current={active === i}
+            aria-busy={loading === i}
+            className={cn(
+              'flex min-w-0 flex-col items-center rounded-xl px-1.5 pb-1.5',
+              loading === i && 'ring-1 ring-gold-500',
+              active === i && 'bg-gold-300 text-primary-950 ring-2 ring-gold-500',
+              active === null && 'hover:bg-gold-200 hover:text-primary-950'
+            )}
+          >
+            <span className="font-arabic text-3xl leading-[1.85] sm:text-4xl sm:leading-[1.85]">{ar}</span>
+            <span lang="ar-Latn" dir="ltr" className="whitespace-nowrap text-sm font-medium leading-5 sm:text-base">{ph}</span>
+          </button>
+          {after && <span aria-hidden className="mt-3 text-xl text-gold-600">{after}</span>}
+        </span>
+      ))}
+    </div>
   )
-}
+})

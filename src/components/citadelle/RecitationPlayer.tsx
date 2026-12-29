@@ -1,117 +1,338 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { claimAudio, onAudioClaim, stopAudio } from '@/lib/audio'
+import type { CitadelleDua } from '@/lib/citadelle'
 import { cn } from '@/lib/utils'
-import { claimAudio, onAudioClaim, speakArabic, stopAudio } from '@/lib/audio'
+import { ArabicWords } from './ArabicWords'
+import { DegreeBadge } from './DegreeBadge'
+import { WordAudio } from './WordAudio'
+import { useDailyProgress } from '@/lib/useDailyProgress'
+import { ProgressStatus } from '@/components/ProgressStatus'
 
-type State = 'idle' | 'loading' | 'playing' | 'paused'
+type Mode = 'chapter' | 'dua' | 'sequence' | 'word'
+interface Playback {
+  mode: Mode
+  index: number
+  word: number | null
+  status: 'loading' | 'playing' | 'paused'
+}
 
-/**
- * Lecteur d'une récitation enregistrée : lecture, pause, progression.
- *
- * Certaines récitations durent plusieurs minutes ; un simple bouton « écouter »
- * ne suffit pas, il faut pouvoir s'arrêter et reprendre. Si le fichier est
- * injoignable, la synthèse vocale lit le texte à sa place.
- */
-export function RecitationPlayer({
-  src, fallbackText, label = 'Écouter la récitation', className,
-}: { src: string; fallbackText: string; label?: string; className?: string }) {
-  const [state, setState] = useState<State>('idle')
-  const [progress, setProgress] = useState(0)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const ownerRef = useRef(Symbol('recitation'))
-  const fallbackRef = useRef(false)
+const primary = 'rounded-full bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 dark:bg-gold-400 dark:text-primary-950 dark:hover:bg-gold-300'
+const secondary = 'rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold hover:border-gold-500 dark:border-primary-600'
+
+function Grading({ grading }: { grading: CitadelleDua['grading'] }) {
+  const { degree, scope, authority, label, url, note, other, collection, record } = grading
+  const link = 'font-medium underline underline-offset-2'
+  return (
+    <div className="mt-4 rounded-xl bg-parchment-100/80 p-3 text-sm leading-relaxed dark:bg-primary-950/60">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold">{scope ?? 'Degré du récit'}</h3>
+        <DegreeBadge tone={degree === 'Faible' ? 'red' : degree.startsWith('Bon') || degree === 'Chaîne bonne' ? 'blue' : 'green'}>
+          {degree}
+        </DegreeBadge>
+      </div>
+      <p className="mt-1">
+        {authority ? `Selon ${authority} · ` : 'Sahîh · '}
+        <a className={link} href={url}>{label}</a>
+      </p>
+      {note && <p className="mt-1">{note}</p>}
+      {other && <p className="mt-1"><strong>Autre avis</strong> · {other}</p>}
+      {collection && record && (
+        <a className={cn(link, 'mt-1 inline-block text-xs')}
+          href={`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-${collection}/${record}.json`}>
+          Consulter les classements (JSON)
+        </a>
+      )}
+    </div>
+  )
+}
+
+type Period = 'morning' | 'evening'
+
+const Repetitions = memo(function Repetitions({ dua, selected, values, update, ready }:
+  { dua: CitadelleDua, selected: Period } & ReturnType<typeof useDailyProgress>) {
+  const { steps, note, period, source } = dua.plan
+  const group = period === 'both' ? selected : period ?? 'session'
+  const variant = `${dua.id}-${group}-short`
+  const short = values[variant] === 1
+  const moment = group === 'morning' ? 'Matin' : group === 'evening' ? 'Soir' : group === 'day' ? 'Par jour' : ''
+  if ((period === 'morning' || period === 'evening') && period !== selected) {
+    return <p className="mt-3 text-sm">{moment} uniquement · Aucun objectif pour cette période.</p>
+  }
+  return (
+    <section aria-label={`Répétitions de la fiche ${dua.id}`} className="mt-3 space-y-2 rounded-xl border border-gold-400/50 p-3 text-sm">
+      {moment && <h3 className="font-semibold">{moment}</h3>}
+      {dua.id === 92 && (
+        <label className="flex items-center gap-2">
+          <input type="checkbox" disabled={!ready} checked={short} onChange={e => update(variant, Number(e.target.checked))} />
+          Choisir la variante en une seule récitation
+        </label>
+      )}
+      {steps.map(([label, count], index) => {
+        const target = short ? 1 : count
+        const key = `${dua.id}-${group}-${index}-${target}`
+        const value = values[key] ?? 0
+        const done = target !== null && value >= target
+        return (
+          <div key={key} className="flex flex-wrap items-center gap-2">
+            <span className="min-w-24 flex-1 font-medium">{label}</span>
+            <button type="button" disabled={!ready || done}
+              className="min-h-10 min-w-24 rounded-full bg-primary-700 px-3 font-semibold tabular-nums text-white disabled:bg-emerald-700 dark:bg-gold-400 dark:text-primary-950 dark:disabled:bg-emerald-300"
+              aria-label={`${label} · ${done ? 'Terminé' : 'Ajouter une répétition'} · ${value}${target ? ' sur ' + target : ''}`}
+              onClick={() => update(key, target ?? 1000000, true)}>
+              <span aria-live="polite">{done ? '✓' : '+'} {value}{target && ` / ${target}`}</span>
+            </button>
+            <button type="button" className="h-10 w-10 rounded-full border border-primary-300 text-lg disabled:opacity-40"
+              aria-label={`Remettre à zéro · ${label}`} disabled={!value}
+              onClick={() => update(key, 0)}>↺</button>
+          </div>
+        )
+      })}
+      {note && <p className="leading-relaxed">{note}{' '}
+        {source && <a className="underline underline-offset-2" href={source[1]}>{source[0]}</a>}
+      </p>}
+    </section>
+  )
+})
+
+const Translation = memo(function Translation({ dua }: { dua: CitadelleDua }) {
+  const { text, source } = dua.benefit
+  const [book, number] = source?.split(':') ?? []
+  const collections: Record<string, string> = { bukhari: 'Al-Bukhârî', muslim: 'Muslim', tirmidhi: 'At-Tirmidhî' }
+  return (
+    <>
+      <p className="mt-3 rounded-lg border border-parchment-200 bg-parchment-50 p-3 text-sm leading-relaxed text-primary-800 dark:border-primary-800 dark:bg-primary-950/50 dark:text-parchment-100">{dua.fr}</p>
+      <div className="mt-4 border-l-2 border-gold-500 pl-3">
+        <h2 className="font-bold">{source ? 'Mérite rapporté' : 'Bienfait recherché'}</h2>
+        <p className="mt-1 text-sm leading-relaxed">
+          {text}{' '}
+          {source && (
+            <a className="font-medium underline underline-offset-2" href={'https://sunnah.com/' + source}>
+              {collections[book]} n° {number}
+            </a>
+          )}
+        </p>
+      </div>
+      <Grading grading={dua.grading} />
+      <div className="mt-4 border-t border-parchment-200 pt-3 text-sm leading-relaxed dark:border-primary-700">
+        <h3 className="font-semibold">Sources du texte</h3>
+        <p>{dua.reference}</p>
+        <a className="font-medium underline underline-offset-2" href={`https://sunnah.com/hisn:${dua.id}`}>
+          Hisn al-Muslim n° {dua.id}
+        </a>
+      </div>
+    </>
+  )
+})
+
+export function RecitationPlayer({ duas }: { duas: CitadelleDua[] }) {
+  const progressToday = useDailyProgress('citadelle:' + duas[0].id)
+  const selected = progressToday.values.evening ? 'evening' : 'morning'
+  const owner = useRef(Symbol('citadelle'))
+  const [player] = useState(() => new WordAudio())
+  const audio = useRef<HTMLAudioElement>(null)
+  const progress = useRef<HTMLInputElement>(null)
+  const [playback, setPlayback] = useState<Playback | null>(null)
+  const [error, setError] = useState<number | null>(null)
+  const frame = useRef(0)
+
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current)
+    const track = audio.current
+    if (track) {
+      track.onplaying = track.onended = track.onerror = track.onpause = null
+      track.pause()
+    }
+    player.stop()
+    setPlayback(null)
+  }, [player])
 
   useEffect(() => {
-    // Un autre son démarre ailleurs (mot isolé, autre récitation) : on se tait.
-    const off = onAudioClaim((owner) => {
-      if (owner !== ownerRef.current) audioRef.current?.pause()
+    const off = onAudioClaim(id => {
+      if (id !== owner.current) stop()
     })
+    const track = audio.current
     return () => {
       off()
-      audioRef.current?.pause()
-      audioRef.current = null
-    }
-  }, [])
-
-  const speakInstead = async () => {
-    if (fallbackRef.current) return
-    fallbackRef.current = true
-    setState('loading')
-    const t = setTimeout(() => setState('playing'), 300)
-    await speakArabic(fallbackText)
-    clearTimeout(t)
-    fallbackRef.current = false
-    setProgress(0)
-    setState('idle')
-  }
-
-  const toggle = () => {
-    if (fallbackRef.current) { stopAudio(); return }
-
-    let el = audioRef.current
-    if (el && !el.paused) { el.pause(); return }
-
-    stopAudio()
-    claimAudio(ownerRef.current)
-
-    if (!el) {
-      const created = new Audio()
-      created.preload = 'none'
-      created.onplaying = () => setState('playing')
-      created.onwaiting = () => setState('loading')
-      created.onpause = () => setState(created.ended ? 'idle' : 'paused')
-      created.onended = () => { setState('idle'); setProgress(0) }
-      created.ontimeupdate = () => { if (created.duration) setProgress(created.currentTime / created.duration) }
-      created.onerror = () => {
-        // Fichier injoignable : on écarte cet élément (le prochain appui
-        // retentera le vrai fichier) et la synthèse lit le texte à sa place.
-        created.onpause = null
-        if (audioRef.current === created) audioRef.current = null
-        void speakInstead()
+      cancelAnimationFrame(frame.current)
+      if (track) {
+        track.onplaying = track.onended = track.onerror = track.onpause = null
+        track.pause()
       }
-      created.src = src
-      audioRef.current = created
-      el = created
+      player.dispose()
     }
-    setState('loading')
-    // Un rejet ici est soit une panne (traitée par onerror), soit une pause
-    // demandée avant le début (traitée par onpause).
-    el.play().catch(() => {})
+  }, [player, stop])
+
+  const begin = useCallback(() => {
+    stop()
+    stopAudio()
+    claimAudio(owner.current)
+    setError(null)
+  }, [stop])
+
+  const listen = useCallback((index: number, start = 0, sequence = false) => {
+    begin()
+    const mode = sequence ? 'sequence' : 'word'
+    setPlayback({ mode, index, word: start, status: 'loading' })
+    void player.play(duas[index].words, start, sequence,
+      word => setPlayback({ mode, index, word, status: 'playing' }),
+      failed => {
+        if (failed) setError(index)
+        setPlayback(null)
+      })
+  }, [begin, duas, player])
+
+  // Les autres invocations du chapitre restent inchangées à chaque mot lu.
+  const selectWord = useMemo(() => duas.map((_, index) =>
+    (word: number) => listen(index, word)), [duas, listen])
+
+  function recite(index: number, mode: 'chapter' | 'dua') {
+    const track = audio.current
+    if (!track) return
+    begin()
+    const dua = duas[index]
+    const current = { mode, index, word: null }
+    setPlayback({ ...current, status: 'loading' })
+    let previous: number | null = null
+
+    function follow() {
+      if (!track || track.paused || track.ended) return
+      if (progress.current && track.duration) progress.current.valueAsNumber = track.currentTime / track.duration * 1000
+      const time = track.currentTime * 1000
+      const word = dua.cues.find(([from, to]) => from <= time && time < to)?.[2] ?? null
+      if (word !== previous) {
+        previous = word
+        setPlayback({ ...current, status: 'playing', word })
+      }
+      frame.current = requestAnimationFrame(follow)
+    }
+
+    track.onplaying = () => {
+      previous = null
+      setPlayback({ ...current, status: 'playing' })
+      cancelAnimationFrame(frame.current)
+      follow()
+    }
+    track.onpause = () => {
+      cancelAnimationFrame(frame.current)
+      if (!track.ended && track.paused) setPlayback({ ...current, status: 'paused' })
+    }
+    track.onended = () => {
+      if (mode === 'chapter' && index + 1 < duas.length) recite(index + 1, mode)
+      else stop()
+    }
+    const fail = () => {
+      if (track.onerror !== fail) return
+      stop()
+      setError(index)
+    }
+    track.onerror = fail
+    track.src = dua.audio
+    void track.play().catch(fail)
   }
 
-  const active = state === 'playing' || state === 'loading'
+  function toggle() {
+    const track = audio.current
+    if (!track || !playback) return
+    if (playback.mode === 'sequence' || playback.mode === 'word' || playback.status === 'loading') {
+      stop()
+    } else if (track.paused) {
+      const fail = track.onerror
+      void track.play().catch(() => {
+        if (fail === track.onerror) {
+          stop()
+          setError(playback.index)
+        }
+      })
+    } else {
+      track.pause()
+    }
+  }
+
+  const command = playback?.status === 'paused' ? '▶ Reprendre'
+    : playback?.status === 'loading' || playback?.mode === 'sequence' || playback?.mode === 'word'
+      ? '■ Arrêter' : 'Ⅱ Pause'
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={active ? 'Mettre en pause' : label}
-      className={cn(
-        'relative inline-flex items-center gap-2 overflow-hidden rounded-full border px-4 py-2 text-sm font-semibold transition',
-        state === 'idle'
-          ? 'border-primary-700 bg-primary-700 text-white hover:bg-primary-800 dark:border-gold-500 dark:bg-gold-500 dark:text-primary-950 dark:hover:bg-gold-400'
-          : 'border-gold-500 bg-gold-50 text-primary-900 dark:bg-primary-800 dark:text-parchment-50',
-        className
+    <>
+      <audio ref={audio} preload="none" />
+      {duas.length > 1 && (
+        <div className="mb-5 text-center">
+          <button className={primary} onClick={() => playback?.mode === 'chapter' ? toggle() : recite(0, 'chapter')}>
+            {playback?.mode === 'chapter' ? command : '▶ Écouter tout le chapitre'}
+          </button>
+        </div>
       )}
-    >
-      {state !== 'idle' && (
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-gold-300/60 transition-[width] duration-200 dark:bg-gold-500/30" style={{ width: `${progress * 100}%` }} />
-      )}
-      <span className="relative flex h-4 w-4 items-center justify-center">
-        {state === 'loading' ? (
-          <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.25" />
-            <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-        ) : state === 'playing' ? (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1" /><rect x="14" y="4" width="5" height="16" rx="1" /></svg>
-        ) : (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+      <div className="mb-5 text-center text-sm">
+        {duas.some(dua => dua.plan.period === 'both') && (
+          <div role="group" aria-label="Période des compteurs" className="mb-3 flex flex-wrap justify-center gap-2">
+            {(['morning', 'evening'] as const).map(period => (
+              <button key={period} type="button" aria-pressed={selected === period}
+                disabled={!progressToday.ready} className={selected === period ? primary : secondary} onClick={() => progressToday.update('evening', Number(period === 'evening'))}>
+                Compteurs du {period === 'morning' ? 'matin' : 'soir'}
+              </button>
+            ))}
+          </div>
         )}
-      </span>
-      <span className="relative">
-        {state === 'playing' ? 'Pause' : state === 'paused' ? 'Reprendre' : state === 'loading' ? 'Chargement…' : label}
-      </span>
-    </button>
+        <p>Appuie sur + pour compter. Le repère 1 indique une lecture simple. Sans nombre précisé dans le récit, le compteur reste libre.</p>
+        <ProgressStatus status={progressToday.syncStatus} />
+      </div>
+      <ol className="space-y-5">
+        {duas.map((dua, index) => {
+          const current = playback?.index === index ? playback : null
+          const recording = current?.mode === 'dua' || current?.mode === 'chapter'
+          return (
+            <li key={dua.id} className="rounded-2xl border border-parchment-200 bg-white/70 p-4 dark:border-primary-800 dark:bg-primary-900/60 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <span className="rounded-full bg-gold-500 px-2 py-1 text-xs font-bold text-primary-950">
+                  {duas.length > 1 ? `${index + 1} / ${duas.length}` : dua.id}
+                </span>
+                {duas.length > 1 && <span className="text-xs font-medium">Hisn al-Muslim n° {dua.id}</span>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button className={primary} onClick={() => recording ? toggle() : recite(index, 'dua')}>
+                  {recording ? command : '▶ Écouter la récitation'}
+                </button>
+                <button className={secondary} onClick={() => current?.mode === 'sequence' ? stop() : listen(index, 0, true)}>
+                  {current?.mode === 'sequence' ? '■ Arrêter' : '▶ Mot à mot'}
+                </button>
+              </div>
+              {error === index && <p role="alert" className="mt-2 text-sm">Audio indisponible. Réessaie ou choisis l’autre mode d’écoute.</p>}
+              <ArabicWords
+                words={dua.words}
+                active={current?.status === 'playing' ? current.word : null}
+                loading={current?.status === 'loading' ? current.word : null}
+                onWord={selectWord[index]}
+              />
+              <Repetitions dua={dua} selected={selected} {...progressToday} />
+              <Translation dua={dua} />
+            </li>
+          )
+        })}
+      </ol>
+      {playback && playback.mode !== 'word' && (
+        <div className="fixed inset-x-2 bottom-2 z-30 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-parchment-200 bg-white p-2 shadow-lg dark:border-primary-700 dark:bg-primary-900">
+          {playback.mode !== 'sequence' && (
+            <input
+              ref={progress} key={playback.index} type="range" min={0} max={1000} defaultValue={0}
+              aria-label="Position dans la récitation" className="h-2 w-full cursor-pointer accent-gold-500"
+              onChange={event => {
+                const track = audio.current
+                if (track?.duration) track.currentTime = event.target.valueAsNumber / 1000 * track.duration
+              }}
+            />
+          )}
+          <span className="pl-2 text-sm">
+            {playback.status === 'loading' ? 'Chargement…' : playback.mode === 'sequence'
+              ? `Mot ${(playback.word ?? 0) + 1} / ${duas[playback.index].words.length}`
+              : `Invocation ${playback.index + 1} / ${duas.length}`}
+          </span>
+          <button className={cn(primary, 'ml-auto')} onClick={toggle}>{command}</button>
+          {playback.mode !== 'sequence' && playback.status !== 'loading' &&
+            <button className={secondary} aria-label="Arrêter la récitation" onClick={stop}>■</button>}
+        </div>
+      )}
+    </>
   )
 }

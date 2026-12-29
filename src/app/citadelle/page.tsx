@@ -29,8 +29,8 @@ export default function CitadellePage() {
           <p className="mb-1 font-arabic text-4xl text-primary-800 dark:text-gold-300">حِصْنُ الْمُسْلِم</p>
           <h1 className="text-3xl font-bold text-primary-900 dark:text-parchment-50">La Citadelle du Musulman</h1>
           <p className="mx-auto mt-2 max-w-xl text-sm text-primary-600 dark:text-parchment-200">
-            Les {CITADELLE_TOTAL} invocations du Coran et de la Sunna réunies par Sa&apos;îd al-Qahtânî, en {CITADELLE_CHAPTERS.length} chapitres :
-            texte arabe, phonétique, traduction et récitation.
+            Retrouve les {CITADELLE_TOTAL} invocations du Coran et de la Sunna réunies par Sa&apos;îd al-Qahtânî en {CITADELLE_CHAPTERS.length} chapitres.
+            Découvre le bienfait de chaque invocation, suis la récitation avec la phonétique ou touche un mot pour le réécouter.
           </p>
         </div>
 

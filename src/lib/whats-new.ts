@@ -15,6 +15,27 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    id: 'compteurs-synchronises',
+    date: '2026-12-28',
+    title: 'Tes compteurs sur tous tes appareils',
+    desc: 'Connecte-toi au même compte pour retrouver tes répétitions de la Citadelle et d’Al Ma’thourât. Les compteurs repartent à zéro à minuit, heure locale.',
+    href: '/mathourat',
+  },
+  {
+    id: 'citadelle-bienfaits',
+    date: '2026-12-28',
+    title: 'Les bienfaits de la Citadelle',
+    desc: 'Découvre le sens des 267 invocations et les mérites rapportés avec leurs références. Suis chaque mot arabe et sa phonétique en même temps que la voix du récitant.',
+    href: '/citadelle',
+  },
+  {
+    id: 'mathourat',
+    date: '2026-12-28',
+    title: 'Al Ma’thourât du matin et du soir',
+    desc: 'Retrouve les bienfaits et les répétitions de chaque passage. Écoute la récitation ou révise mot à mot avec une voix masculine et la phonétique synchronisée.',
+    href: '/mathourat',
+  },
+  {
     id: 'citadelle',
     date: '2026-12-23',
     title: 'La Citadelle du Musulman',

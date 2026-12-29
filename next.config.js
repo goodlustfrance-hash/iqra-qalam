@@ -12,6 +12,7 @@ const AUDIO_CDN = [
   'https://everyayah.com',
   // Récitations de la Citadelle du Musulman (une par invocation).
   'https://www.hisnmuslim.com',
+  'https://mathurat.mosquee-creteil.fr',
 ];
 const DATA_API = ['https://api.alquran.cloud', 'https://api.aladhan.com'];
 

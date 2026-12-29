@@ -11,12 +11,21 @@ import { translations, type Lang } from '@/lib/i18n/translations'
 
 export const dynamic = 'force-dynamic'
 
+const invocationNews = {
+  fr: ['Nouveautés', 'Tes invocations au quotidien', 'Écoute mot à mot et suis la phonétique surlignée sous chaque mot arabe. Connecte-toi pour retrouver tes compteurs sur tous tes appareils.', 'Matin et soir', 'Citadelle du musulman', '267 invocations et leurs bienfaits'],
+  en: ['New', 'Your daily supplications', 'Listen word by word and follow the highlighted pronunciation under each Arabic word. Sign in to sync counters across devices.', 'Morning and evening', 'Fortress of the Muslim', '267 supplications and their benefits'],
+  es: ['Novedades', 'Tus súplicas diarias', 'Escucha palabra por palabra y sigue la pronunciación resaltada bajo cada palabra árabe. Inicia sesión para sincronizar tus contadores entre dispositivos.', 'Mañana y tarde', 'La fortaleza del musulmán', '267 súplicas y sus beneficios'],
+  id: ['Baru', 'Doa harianmu', 'Dengarkan kata demi kata dan ikuti pelafalan yang disorot di bawah setiap kata Arab. Masuk untuk menyinkronkan hitungan di semua perangkat.', 'Pagi dan petang', 'Hisnul Muslim', '267 doa dan manfaatnya'],
+  zh: ['新功能', '每日祈祷', '逐词听读，跟随每个阿拉伯语单词下方高亮的发音。登录后可在所有设备上同步计数。', '早晚诵读', '穆斯林的堡垒', '267 条祈祷及其益处'],
+}
+
 export default async function HomePage() {
   const session = await getServerSession(authOptions)
   const langCookie = cookies().get('lang')?.value
   const validLangs: Lang[] = ['fr', 'en', 'es', 'id', 'zh']
   const lang: Lang = validLangs.includes(langCookie as Lang) ? (langCookie as Lang) : 'fr'
   const t = translations[lang]
+  const [news, title, details, times, fortress, benefits] = invocationNews[lang]
 
   let translation = getTranslationForLang(lang)
   let reciter = DEFAULT_RECITER
@@ -51,11 +60,25 @@ export default async function HomePage() {
   return (
     <>
       <Header />
-      <main className="mx-auto flex max-w-4xl flex-col items-center px-6 py-20 text-center">
-        <div className="logo-shimmer mb-6">
-           <img src="/logo.png" alt="Iqra & Qalam" className="logo-glow logo-no-reflection h-80 w-auto" />
+      <main className="mx-auto flex max-w-4xl flex-col items-center px-4 pb-20 pt-6 text-center sm:px-6">
+        <div className="logo-shimmer mb-3">
+           <img src="/logo.png" alt="Iqra & Qalam" className="logo-glow logo-no-reflection h-40 w-auto sm:h-56" />
         </div>
-        <p className="mb-10 max-w-xl text-lg text-primary-700 dark:text-parchment-300">{t.home.description}</p>
+        <p className="mb-6 max-w-xl text-lg text-primary-700 dark:text-parchment-300">{t.home.description}</p>
+
+        <section className="mb-6 w-full max-w-2xl rounded-2xl bg-primary-900 p-5 text-left text-white shadow-md ring-1 ring-gold-500/50 sm:p-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-gold-300">{news}</p>
+          <h2 className="mt-1 text-xl font-semibold">{title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-parchment-100">{details}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[['/mathourat', 'Al-Ma’thourât', times], ['/citadelle', fortress, benefits]].map(([href, name, description]) => (
+              <Link key={href} href={href} className="rounded-xl border border-gold-300/40 bg-white/5 px-4 py-3 transition hover:border-gold-300 hover:bg-white/10">
+                <span className="flex justify-between gap-2 font-semibold text-gold-200">{name}<span aria-hidden>→</span></span>
+                <span className="text-sm text-parchment-100">{description}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {verseOfDay && (
           <Link href={`/coran/${verseOfDay.surahNumber}#ayah-${verseOfDay.ayahNumber - 1}`} className="mb-8 block w-full max-w-2xl rounded-xl border border-gold-300 bg-white/60 p-6 text-left transition hover:border-gold-400 hover:shadow-md dark:border-gold-600 dark:bg-primary-900/50 dark:hover:border-gold-500 dark:hover:bg-primary-900">
